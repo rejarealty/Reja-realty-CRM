@@ -158,7 +158,7 @@ var SRC_ORDER=['website','whatsapp','phone','walk_in','instagram','youtube','ref
 var ROLEWORD={admin:'Admin',manager:'Manager',agent:'Agent'};
 
 var S=null,me=null;
-var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[];
+var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[];
 var view='boot',authMode='login',authMsg='',authErr=false;
 var tab='',filter='all',openLead=null,addOpen=false,editUser=null,draft={},flash='',flashErr=false,confirmRemove=null,busy=false,loadErr='';
 var keep={nm:'',em:''},repPeriod='week',repAgent='all',lastLoad=0;
@@ -211,6 +211,7 @@ async function refresh(){
 }
 function q(table,p){return http('GET','/rest/v1/'+table+'?'+(p||'select=*'))}
 function rpc(fn,args){return http('POST','/rest/v1/rpc/'+fn,args||{})}
+function rpcAnon(fn,args){return http('POST','/rest/v1/rpc/'+fn,args||{},{anon:true})}
 function ins(table,row){return http('POST','/rest/v1/'+table,row,{prefer:'return=minimal'})}
 
 /* ---------- loading the data ---------- */
@@ -223,7 +224,7 @@ async function reload(){
   var calls=[rpc('get_people'),q('leads','select=*&order=created_at.desc&limit=1000'),q('lead_agents'),q('lead_notes','select=*&order=created_at.asc&limit=5000'),
     q('lead_assignments','select=*&order=created_at.desc&limit=2000'),q('bookings','select=*&order=booking_date.asc&limit=2000'),q('booking_agents'),
     q('follow_ups','select=*&order=due_at.asc&limit=2000'),q('site_visits','select=*&order=created_at.asc&limit=2000')];
-  if(me.role==='admin'){calls.push(q('users','select=*&order=created_at.asc'));calls.push(q('allowed_emails','select=*&order=created_at.asc'))}
+  if(me.role==='admin'){calls.push(q('users','select=*&order=created_at.asc'));calls.push(q('allowed_emails','select=*&order=created_at.asc'));calls.push(q('access_requests','select=*&order=requested_at.asc'))}
   var r=await Promise.all(calls);
   users=r[0].map(function(p){return{id:p.id,name:p.name,role:p.role,mgr:p.manager_id,active:p.active}});
   var la={},notes={},bk={},vs={};
@@ -237,6 +238,7 @@ async function reload(){
   follow=r[7].map(function(f){return{id:f.id,lead:f.lead_id,agent:f.user_id,due:daysFromToday(f.due_at),note:f.note||'',done:f.done}});
   accounts=me.role==='admin'?r[9]:[];
   allowed=me.role==='admin'?r[10]:[];
+  requests=me.role==='admin'?r[11]:[];
   lastLoad=Date.now();
 }
 async function act(fn,okmsg){
@@ -269,8 +271,21 @@ var A={
     try{var j=await http('POST','/auth/v1/token?grant_type=password',{email:em,password:pw},{anon:true});setSession(j);authMsg='';await enter()}
     catch(e){authErr=true;authMsg=/invalid login/i.test(e.message)?'Wrong email or password.':/not confirmed/i.test(e.message)?'Confirm your email first. Check your inbox for the link.':e.message;render()}
   },
+  request:async function(){
+    var nm=val('nm').trim(),em=val('em').trim();keep.nm=nm;keep.em=em;
+    if(!nm||!em){authMsg='Type your name and your email.';authErr=true;return render()}
+    try{
+      var st=await rpcAnon('request_access',{p_email:em,p_name:nm});
+      if(st==='approved'){authMode='setpass';authMsg='The admin approved you. Now create your password.';authErr=false}
+      else if(st==='pending'){authMsg='Your request is sent. The admin has to approve it. Come back later, enter the same email, and tap Continue.';authErr=false}
+      else if(st==='rejected'){authMsg='The admin did not approve you. You are not allowed to use this app.';authErr=true}
+      else if(st==='registered'){authMode='login';authMsg='This email already has an account. Sign in here.';authErr=false}
+      else{authMsg='Something went wrong. Try again.';authErr=true}
+    }catch(e){authErr=true;authMsg=e.message}
+    render();
+  },
   signup:async function(){
-    var nm=val('nm').trim(),em=val('em').trim(),pw=val('pw'),pw2=val('pw2');keep.nm=nm;keep.em=em;
+    var nm=keep.nm,em=keep.em,pw=val('pw'),pw2=val('pw2');
     if(!em||!pw){authMsg='Enter your email and a password.';authErr=true;return render()}
     if(pw.length<8){authMsg='Use at least 8 characters for the password.';authErr=true;return render()}
     if(pw!==pw2){authMsg='The two passwords are not the same.';authErr=true;return render()}
@@ -278,7 +293,7 @@ var A={
       var j=await http('POST','/auth/v1/signup',{email:em,password:pw,data:{name:nm}},{anon:true});
       if(j&&j.access_token){setSession(j);authMsg='';await enter()}
       else{authMode='login';authErr=false;authMsg='Account created. Open the confirmation email we sent you, click the link, then sign in here.';render()}
-    }catch(e){authErr=true;authMsg=/database error|not been approved/i.test(e.message)?'This email has not been approved. Ask your admin to add it first.':/already|duplicate/i.test(e.message)?'This email already has an account. Sign in instead.':e.message;render()}
+    }catch(e){authErr=true;authMsg=/rate limit/i.test(e.message)?'Too many emails were sent just now. Ask your admin to create your login, or try again in an hour.':/database error|not been approved/i.test(e.message)?'This email has not been approved. Ask your admin to add it first.':/already|duplicate/i.test(e.message)?'This email already has an account. Sign in instead.':e.message;render()}
   },
   forgot:async function(){
     var em=val('em').trim();keep.em=em;if(!em){authMsg='Enter your email first.';authErr=true;return render()}
@@ -301,15 +316,18 @@ function authView(){
   if(view==='reset'){
     return h+'<h1>Set a new password</h1>'+m+'<form class="form" data-form="newpass"><label for="pw">New password</label><input type="password" id="pw" autocomplete="new-password"><label for="pw2">Type it again</label><input type="password" id="pw2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
   }
-  if(authMode==='signup')
-    return h+'<h1>Create your password</h1><p class="hint">Use the email your admin approved. Other emails cannot create an account.</p>'+m+
-      '<form class="form" data-form="signup"><label for="nm">Your name</label><input type="text" id="nm" autocomplete="name" value="'+esc(keep.nm)+'"><label for="em">Email</label><input type="email" id="em" autocomplete="username" value="'+esc(keep.em)+'"><label for="pw">Password (8 or more characters)</label><input type="password" id="pw" autocomplete="new-password"><label for="pw2">Type it again</label><input type="password" id="pw2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Create account</button><button class="btn" type="button" data-mode="login">I already have an account</button></div></form></div>';
+  if(authMode==='setpass')
+    return h+'<h1>Create your password</h1><p class="hint">Approved: '+esc(keep.em)+'</p>'+m+
+      '<form class="form" data-form="signup"><label for="pw">Password (8 or more characters)</label><input type="password" id="pw" autocomplete="new-password"><label for="pw2">Type it again</label><input type="password" id="pw2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Create account</button><button class="btn" type="button" data-mode="login">Back</button></div></form></div>';
+  if(authMode==='request')
+    return h+'<h1>Request access</h1><p class="hint">Type your name and email. The admin will approve or reject you. Already approved? Enter the same email and tap Continue.</p>'+m+
+      '<form class="form" data-form="request"><label for="nm">Your name</label><input type="text" id="nm" autocomplete="name" value="'+esc(keep.nm)+'"><label for="em">Email</label><input type="email" id="em" autocomplete="username" value="'+esc(keep.em)+'"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Continue</button><button class="btn" type="button" data-mode="login">I already have an account</button></div></form></div>';
   if(authMode==='forgot')
     return h+'<h1>Reset your password</h1><p class="hint">We will email you a link.</p>'+m+
       '<form class="form" data-form="forgot"><label for="em">Email</label><input type="email" id="em" autocomplete="username" value="'+esc(keep.em)+'"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Send reset link</button><button class="btn" type="button" data-mode="login">Back</button></div></form></div>';
   return h+'<h1>Sign in</h1><p class="hint">Only people approved by the admin can use this app.</p>'+m+
     '<form class="form" data-form="login"><label for="em">Email</label><input type="email" id="em" autocomplete="username" value="'+esc(keep.em)+'"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Sign in</button></div></form>'+
-    '<p class="hint" style="margin-top:16px"><button class="linkbtn" data-mode="signup">First time? Create your password</button><br><button class="linkbtn" data-mode="forgot">Forgot your password?</button></p></div>';
+    '<p class="hint" style="margin-top:16px"><button class="linkbtn" data-mode="request">New here? Request access</button><br><button class="linkbtn" data-mode="forgot">Forgot your password?</button></p></div>';
 }
 function leadTable(list){
   if(!list.length)return '<div class="empty">No leads here.</div>';
@@ -400,9 +418,25 @@ function bookingTab(kind){
     h+='</tbody></table></div><p class="hint" style="padding:8px 14px;margin:0">A lead appears here as soon as its status is '+word+'. A rebooking cancels the booking it replaces.</p>'}
   return h+'</div>';
 }
+function reqPanel(){
+  var mgrs=users.filter(function(u){return u.role==='manager'&&u.active});
+  var pend=requests.filter(function(r){return r.status==='pending'}),rej=requests.filter(function(r){return r.status==='rejected'});
+  var h='<div class="panel"><h3>Access requests'+(pend.length?' ('+pend.length+' waiting)':'')+'</h3>';
+  if(!pend.length&&!rej.length)return h+'<div class="empty">No one has asked for access. When someone taps "Request access" in the app, they appear here.</div></div><div style="height:16px"></div>';
+  if(pend.length){h+='<div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Reports to</th><th></th></tr></thead><tbody>';
+    pend.forEach(function(r){var k=esc(r.email);
+      h+='<tr><td><b>'+esc(r.name||'')+'</b></td><td>'+k+'</td><td><select id="rr_'+k+'" aria-label="Role"><option value="agent">Agent</option><option value="manager">Manager</option><option value="admin">Admin</option></select></td>'+
+        '<td><select id="rm_'+k+'" aria-label="Reports to"><option value="">No manager</option>'+mgrs.map(function(u){return '<option value="'+u.id+'">'+esc(u.name)+'</option>'}).join('')+'</select></td>'+
+        '<td><button class="btn primary small" data-approvereq="'+k+'">Approve</button> <button class="btn danger small" data-rejectreq="'+k+'">Reject</button></td></tr>'});
+    h+='</tbody></table></div>'}
+  if(rej.length){h+='<p class="hint" style="padding:10px 14px 0;margin:0"><b>Rejected</b></p><div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th></th></tr></thead><tbody>';
+    rej.forEach(function(r){var k=esc(r.email);h+='<tr><td>'+esc(r.name||'')+'</td><td>'+k+'</td><td><button class="btn small" data-approvereq="'+k+'">Approve instead</button></td></tr>'});
+    h+='</tbody></table></div>'}
+  return h+'</div><div style="height:16px"></div>';
+}
 function teamAdmin(){
   var mgrs=users.filter(function(u){return u.role==='manager'&&u.active});
-  var h='<div class="panel"><h3>People</h3><div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Reports to</th><th>Open leads</th><th></th></tr></thead><tbody>';
+  var h=reqPanel()+'<div class="panel"><h3>People</h3><div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Reports to</th><th>Open leads</th><th></th></tr></thead><tbody>';
   accounts.forEach(function(a){
     var open=leads.filter(function(l){return isOpen(l)&&(l.agents.indexOf(a.id)>-1||(a.role==='manager'&&l.mgr===a.id))}).length;
     var act='';
@@ -414,7 +448,7 @@ function teamAdmin(){
   });
   h+='</tbody></table></div></div><div style="height:16px"></div>';
   var pending=allowed.filter(function(e){return !accounts.some(function(a){return a.email===e.email})});
-  h+='<div class="panel"><h3>Approved emails</h3><p class="hint" style="padding:10px 14px 0;margin:0">Only these emails can create an account. Add an email here, then tell the person to open the app and choose "Create your password".</p>'+
+  h+='<div class="panel"><h3>Approved emails</h3><p class="hint" style="padding:10px 14px 0;margin:0">Only these emails can create an account. You can also add an email yourself. Then tell the person to open the app, tap "Request access" and continue with the same email.</p>'+
     '<div class="row" style="padding:14px"><input type="email" id="ae_email" placeholder="Email address" aria-label="Email address"><input type="text" id="ae_name" placeholder="Name" aria-label="Name"><select id="ae_role" aria-label="Role"><option value="agent">Agent</option><option value="manager">Manager</option><option value="admin">Admin</option></select>'+
     '<select id="ae_mgr" aria-label="Reports to"><option value="">No manager</option>'+mgrs.map(function(u){return '<option value="'+u.id+'">'+esc(u.name)+'</option>'}).join('')+'</select><button class="btn primary" data-addemail="1">Approve email</button></div>';
   if(!pending.length)h+='<div class="empty" style="padding-top:0">No emails waiting. Everyone approved has already created an account.</div>';
@@ -536,7 +570,7 @@ function render(){
   if(loadErr)h+='<div class="msg err" role="status">'+esc(loadErr)+'</div>';
   if(flash)h+='<div class="msg'+(flashErr?' err':'')+'" role="status">'+esc(flash)+'</div>';
   h+=reportAlert()+stats();
-  h+='<div class="tabs" role="tablist">'+tabsFor().map(function(t){var n=t[0]==='inbox'?inboxList().length:0;return '<button class="tab" role="tab" aria-selected="'+(tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+(n?'<span class="n">'+n+'</span>':'')+'</button>'}).join('')+'</div>';
+  h+='<div class="tabs" role="tablist">'+tabsFor().map(function(t){var n=t[0]==='inbox'?inboxList().length:(t[0]==='team'&&me.role==='admin'?requests.filter(function(r){return r.status==='pending'}).length:0);return '<button class="tab" role="tab" aria-selected="'+(tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+(n?'<span class="n">'+n+'</span>':'')+'</button>'}).join('')+'</div>';
   h+=body();
   if(addOpen)h+=addForm();else if(editUser)h+=editForm();else if(openLead)h+=drawer();
   root.innerHTML=h;
@@ -555,7 +589,7 @@ async function enter(){
   render();
 }
 function signOut(){keep={nm:'',em:''};
-  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];
+  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];
   if(t){fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{'apikey':CFG.key,'Authorization':'Bearer '+t}}).catch(function(){})}
   view='login';authMode='login';authMsg='';render();
 }
@@ -624,8 +658,10 @@ var H={
   saveuser:function(d){var r=val('eu_role');act(async function(){await rpc('admin_set_user',{p_user:d.saveuser,p_name:val('eu_name'),p_role:r,p_manager:r==='agent'?(val('eu_mgr')||null):null,p_active:true});editUser=null},'Saved.')},
   addemail:function(){
     var r=val('ae_role');
-    act(async function(){await rpc('admin_add_email',{p_email:val('ae_email'),p_name:val('ae_name'),p_role:r,p_manager:r==='agent'?(val('ae_mgr')||null):null});return val('ae_email').trim()},function(e){return e+' is approved. Tell them to open the app and choose "Create your password".'});
+    act(async function(){await rpc('admin_add_email',{p_email:val('ae_email'),p_name:val('ae_name'),p_role:r,p_manager:r==='agent'?(val('ae_mgr')||null):null});return val('ae_email').trim()},function(e){return e+' is approved. Tell them to open the app, tap "Request access" and continue with the same email.'});
   },
+  approvereq:function(d){var r=val('rr_'+d.approvereq)||'agent';act(function(){return rpc('admin_decide_request',{p_email:d.approvereq,p_approve:true,p_role:r,p_manager:r==='agent'?(val('rm_'+d.approvereq)||null):null})},d.approvereq+' is approved. Tell them to open the app, enter their email and create a password.')},
+  rejectreq:function(d){act(function(){return rpc('admin_decide_request',{p_email:d.rejectreq,p_approve:false,p_role:null,p_manager:null})},d.rejectreq+' was rejected.')},
   rmemail:function(d){act(function(){return rpc('admin_remove_email',{p_email:d.rmemail})},'Email removed from the list.')}
 };
 document.addEventListener('click',function(e){
