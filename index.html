@@ -150,8 +150,8 @@ select,input[type=text],input[type=date],textarea{background:var(--surface);bord
 <noscript>This app needs JavaScript.</noscript>
 <script>(function(){
 'use strict';
-var CFG={url:'__SUPABASE_URL__',key:'__SUPABASE_ANON_KEY__'};
-var configured=CFG.url.indexOf('__')<0&&CFG.key.indexOf('__')<0;
+var CFG={url:'https://pwjhjigbaajqhysdhabs.supabase.co',key:'sb_publishable_3BWimKvugveXJvTO9oFQ8Q_shfilFZo'};
+var configured=true;
 var STATUS={new:'New',contacted:'Contacted',visit_booked:'Visit booked',visited:'Visited',negotiating:'Negotiating',booking:'Booking',rebooking:'Rebooking',closed_won:'Closed won',closed_lost:'Closed lost'};
 var SOURCE={website:'Website',whatsapp:'WhatsApp',phone:'Phone call',walk_in:'Walk-in',instagram:'Instagram',youtube:'YouTube',referral:'Referral',portal:'Portal',other:'Other'};
 var SRC_ORDER=['website','whatsapp','phone','walk_in','instagram','youtube','referral','portal','other'];
@@ -193,7 +193,7 @@ function isOpen(l){return l.status!=='closed_won'&&l.status!=='closed_lost'}
 async function http(method,path,body,o){
   o=o||{};
   var h={'apikey':CFG.key,'Content-Type':'application/json'};
-  h['Authorization']='Bearer '+((S&&!o.anon)?S.access_token:CFG.key);
+  if(S&&!o.anon)h['Authorization']='Bearer '+S.access_token;else if(CFG.key.indexOf('eyJ')===0)h['Authorization']='Bearer '+CFG.key;
   if(o.prefer)h['Prefer']=o.prefer;
   var r;
   try{r=await fetch(CFG.url+path,{method:method,headers:h,body:body==null?undefined:JSON.stringify(body)})}
