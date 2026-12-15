@@ -1,7 +1,7 @@
 {
-  "name": "Reja Realty CRM (trial)",
+  "name": "Reja Realty CRM",
   "short_name": "Reja CRM",
-  "description": "Lead management for the Reja Realty team. Trial with sample data.",
+  "description": "Lead management for the Reja Realty team.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
