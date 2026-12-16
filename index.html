@@ -158,7 +158,7 @@ var SRC_ORDER=['website','whatsapp','phone','walk_in','instagram','youtube','ref
 var ROLEWORD={admin:'Admin',manager:'Manager',agent:'Agent'};
 
 var S=null,me=null;
-var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],expDate='';
+var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],expDate='';
 var view='boot',authMode='login',authMsg='',authErr=false;
 var tab='',filter='all',openLead=null,addOpen=false,editUser=null,draft={},flash='',flashErr=false,confirmRemove=null,busy=false,loadErr='';
 var keep={nm:'',em:''},repPeriod='week',repAgent='all',lastLoad=0;
@@ -231,7 +231,9 @@ async function reload(){
   r[2].forEach(function(x){(la[x.lead_id]=la[x.lead_id]||[]).push(x.agent_id)});
   r[3].forEach(function(x){(notes[x.lead_id]=notes[x.lead_id]||[]).push({by:x.user_id,t:fmtT(x.created_at),at:x.created_at,text:x.note})});
   r[5].forEach(function(b){(bk[b.lead_id]=bk[b.lead_id]||[]).push({id:b.id,kind:b.kind,prop:b.property_text||'Property',date:localDate(b.booking_date),agr:b.agreement_value,sale:b.sale_value,status:b.status,from:b.rebooked_from,by:b.created_by,created:b.created_at})});
-  r[8].forEach(function(v){if(v.status==='booked')vs[v.lead_id]={date:v.visit_date,slot:v.slot.charAt(0).toUpperCase()+v.slot.slice(1),status:'booked'}});
+  visits=r[8].map(function(v){return{id:v.id,lead:v.lead_id,agent:v.agent_id,date:String(v.visit_date).slice(0,10),slot:v.slot,status:v.status,prop:v.property_text||''}});
+  var todayS=iso(new Date()),bookedV=visits.filter(function(v){return v.status==='booked'}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+  bookedV.forEach(function(v){var cur=vs[v.lead];if(!cur||(cur.date<todayS&&v.date>=todayS)||(cur.date>=todayS&&v.date>=todayS&&v.date<cur.date)||(cur.date<todayS&&v.date<todayS&&v.date>cur.date))vs[v.lead]={date:v.date,slot:v.slot.charAt(0).toUpperCase()+v.slot.slice(1),status:'booked'}});
   leads=r[1].map(function(l){return{id:l.id,name:l.name,phone:phoneFmt(l.phone),source:l.source,want:l.requirement||'Not given',budget:l.budget_text||'Not given',status:l.status,mgr:l.manager_id,createdBy:l.created_by,
     agents:la[l.id]||[],ago:daysAgo(l.created_at),created:l.created_at,rawPhone:l.phone,email:l.email||'',project:l.project||'',notes:notes[l.id]||[],bookings:bk[l.id]||[],visit:vs[l.id]||null}});
   log=r[4].map(function(a){return{t:fmtT(a.created_at),lead:a.lead_id,user:a.user_id,action:a.action,by:a.by_user}});
@@ -257,11 +259,11 @@ function friendly(e){
 /* ---------- visibility, tabs ---------- */
 function myLeads(){return leads}  /* the database already returns only what this person may see */
 function inboxList(){return leads.filter(function(l){return me.role==='admin'?(!l.mgr&&!l.agents.length):(l.mgr===me.id&&!l.agents.length)})}
-function canEdit(l){return me.role==='admin'||(me.role==='manager'&&(l.mgr===me.id||l.agents.some(function(a){var u=U(a);return u&&u.mgr===me.id})))||(me.role==='agent'&&l.agents.indexOf(me.id)>-1)}
+function canEdit(l){return me.role==='admin'||(me.role==='manager'&&(l.mgr===me.id||l.agents.indexOf(me.id)>-1||l.agents.some(function(a){var u=U(a);return u&&u.mgr===me.id})))||(me.role==='agent'&&l.agents.indexOf(me.id)>-1)}
 function tabsFor(){
-  if(me.role==='admin')return [['inbox','Inbox'],['leads','All leads'],['booking','Booking'],['rebooking','Rebooking'],['reports','Reports'],['team','Team'],['history','Assignment history'],['export','Download data']];
-  if(me.role==='manager')return [['inbox','Inbox'],['leads','Team leads'],['booking','Booking'],['rebooking','Rebooking'],['reports','Reports'],['team','My agents']];
-  return [['today','Today'],['leads','My leads'],['booking','My bookings'],['rebooking','My rebookings'],['reports','My report']];
+  if(me.role==='admin')return [['inbox','Inbox'],['leads','All leads'],['booking','Booking'],['rebooking','Rebooking'],['visits','Visits'],['reports','Reports'],['team','Team'],['history','Assignment history'],['export','Download data']];
+  if(me.role==='manager')return [['inbox','Inbox'],['leads','Team leads'],['booking','Booking'],['rebooking','Rebooking'],['visits','Visits'],['reports','Reports'],['team','My agents']];
+  return [['today','Today'],['leads','My leads'],['booking','My bookings'],['rebooking','My rebookings'],['visits','My visits'],['reports','My report']];
 }
 
 /* ---------- actions ---------- */
@@ -342,19 +344,19 @@ function leadTable(list){
 function inboxTable(list){
   if(!list.length)return '<div class="empty">Inbox is empty. New leads will appear here.</div>';
   var admin=me.role==='admin';
-  var pool=admin?users.filter(function(u){return u.role==='agent'&&u.active}):agentsOf(me.id);
-  if(!pool.length){
-    var h0='<p class="hint" style="padding:10px 14px 0;margin:0"><b>'+(admin?'No agents have joined yet. Approve their emails under Team. Until then, leads wait here.':'You have no agents yet. Ask the admin to add some.')+'</b></p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th></tr></thead><tbody>';
-    list.forEach(function(l){h0+='<tr><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+'</td><td>'+ago(l.ago)+'</td></tr>'});
+  var ags=admin?users.filter(function(u){return u.role==='agent'&&u.active}):agentsOf(me.id);
+  var mgrs=admin?users.filter(function(u){return u.role==='manager'&&u.active}):[];
+  if(!ags.length&&!mgrs.length){
+    var h0='<p class="hint" style="padding:10px 14px 0;margin:0"><b>'+(admin?'No managers or agents have joined yet. Approve their emails under Team. Until then, leads wait here.':'You have no agents yet, so these leads are yours to work. Tap a lead to open it. Ask the admin to add agents if you want to share leads.')+'</b></p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th></tr></thead><tbody>';
+    list.forEach(function(l){h0+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+'</td><td>'+ago(l.ago)+'</td></tr>'});
     return h0+'</tbody></table></div>';
   }
-  var mgrs=admin?users.filter(function(u){return u.role==='manager'&&u.active}):[];
-  var h='<div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th><th>Give to one or more agents</th></tr></thead><tbody>';
+  var h='<p class="hint" style="padding:10px 14px 0;margin:0">'+(admin?'Tick a manager, one or more agents, or both. A manager can work the lead himself or give it to his own agents.':'Tick one or more of your agents.')+'</p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th><th>Give to</th></tr></thead><tbody>';
   list.forEach(function(l){
-    var boxes=pool.map(function(u){return '<label class="chk"><input type="checkbox" data-ag="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+'</label>'}).join('');
-    var ms=mgrs.length?'<select id="mg'+l.id+'" aria-label="Or give to a manager"><option value="">Or give to a manager…</option>'+mgrs.map(function(u){return '<option value="'+u.id+'">'+esc(u.name)+'</option>'}).join('')+'</select>':'';
-    h+='<tr><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+(l.createdBy?'<span class="sub">Added by '+esc(uname(l.createdBy))+'</span>':'')+'</td><td>'+ago(l.ago)+'</td>'+
-      '<td><div class="chks">'+boxes+'</div><div class="assign">'+ms+'<button class="btn primary small" data-assign="'+l.id+'">Assign</button></div></td></tr>';
+    var boxes=mgrs.map(function(u){return '<label class="chk"><input type="checkbox" data-mg="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+' <span class="sub" style="display:inline">(manager)</span></label>'}).join('')+
+      ags.map(function(u){return '<label class="chk"><input type="checkbox" data-ag="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+'</label>'}).join('');
+    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+(l.createdBy?'<span class="sub">Added by '+esc(uname(l.createdBy))+'</span>':'')+'</td><td>'+ago(l.ago)+'</td>'+
+      '<td><div class="chks">'+boxes+'</div><div class="assign"><button class="btn primary small" data-assign="'+l.id+'">Assign</button></div></td></tr>';
   });
   return h+'</tbody></table></div>';
 }
@@ -465,6 +467,48 @@ function teamManager(){
     h+='<tr><td><b>'+esc(u.name)+'</b></td><td>'+ls.filter(isOpen).length+'</td><td>'+ls.filter(function(l){return l.visit}).length+'</td><td>'+follow.filter(function(f){return f.agent===u.id&&!f.done&&f.due<=0}).length+'</td></tr>'});
   return h+'</tbody></table></div></div><p class="hint">Managers cannot add or remove people. Only the admin can.</p>';
 }
+/* ---------- visits ---------- */
+var SLOT={morning:{t:'Morning',h:10},afternoon:{t:'Afternoon',h:14},evening:{t:'Evening',h:17}};
+function pad2(n){return (n<10?'0':'')+n}
+function icsStamp(d){return d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate())+'T'+pad2(d.getUTCHours())+pad2(d.getUTCMinutes())+pad2(d.getUTCSeconds())+'Z'}
+function icsEsc(t){return String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\n/g,'\\n')}
+function visitIcs(v){
+  var l=LD(v.lead);if(!l)return;
+  var p=v.date.split('-'),h=SLOT[v.slot].h,start=new Date(+p[0],+p[1]-1,+p[2],h,0),end=new Date(+p[0],+p[1]-1,+p[2],h+1,0),morning=new Date(+p[0],+p[1]-1,+p[2],8,0);
+  var loc=function(d){return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'T'+pad2(d.getHours())+pad2(d.getMinutes())+'00'};
+  var title='Site visit: '+l.name+(v.prop?' ('+v.prop+')':''),desc='This client has a site visit today. '+l.name+', '+l.phone+(v.prop?', project '+v.prop:'')+'.';
+  var al=function(trig,txt){return ['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(txt),trig,'END:VALARM']};
+  var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Reja Realty CRM//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:visit-'+v.id+'@rejarealty-crm','DTSTAMP:'+icsStamp(new Date()),'DTSTART:'+loc(start),'DTEND:'+loc(end),'SUMMARY:'+icsEsc(title),'DESCRIPTION:'+icsEsc(desc)]
+    .concat(al('TRIGGER;VALUE=DATE-TIME:'+icsStamp(morning),'Visit today: '+l.name+' ('+SLOT[v.slot].t.toLowerCase()+')'))
+    .concat(al('TRIGGER:-PT1H','Visit in 1 hour: '+l.name+', '+l.phone))
+    .concat(['END:VEVENT','END:VCALENDAR']);
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));a.download='Visit-'+l.name.replace(/[^A-Za-z0-9]+/g,'-')+'-'+v.date+'.ics';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function visitRows(list,withActions){
+  if(!list.length)return '<div class="empty">None.</div>';
+  var h='<div class="scroll"><table><thead><tr><th>Lead</th><th>When</th><th>Project</th><th>Agent</th><th>Status</th><th></th></tr></thead><tbody>';
+  list.forEach(function(v){var l=LD(v.lead);if(!l)return;
+    var st={booked:'Booked',done:'Visited',missed:'Missed',cancelled:'Cancelled'}[v.status];
+    var act='';
+    if(v.status==='booked'){
+      act='<button class="btn small" data-ics="'+v.id+'">Remind me</button>';
+      if(canEdit(l))act+=' <button class="btn primary small" data-vstat="'+v.id+'|done">Visited</button> <button class="btn small" data-vstat="'+v.id+'|missed">Missed</button> <button class="btn small" data-vstat="'+v.id+'|cancelled">Cancel</button>';
+    }
+    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+fmt(localDate(v.date))+'<span class="sub">'+SLOT[v.slot].t+'</span></td><td>'+esc(v.prop||l.project||'')+'</td><td>'+esc(uname(v.agent))+'</td><td>'+pill(v.status==='done'?'visited':v.status==='booked'?'visit_booked':v.status==='missed'?'closed_lost':'closed_lost').replace(/>[^<]*</,'>'+st+'<')+'</td><td>'+act+'</td></tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+function visitsBody(){
+  var t=iso(new Date()),vv=visits.filter(function(v){return LD(v.lead)}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.slot<b.slot?-1:1)});
+  var tod=vv.filter(function(v){return v.status==='booked'&&v.date===t}),up=vv.filter(function(v){return v.status==='booked'&&v.date>t}),late=vv.filter(function(v){return v.status==='booked'&&v.date<t}),hist=vv.filter(function(v){return v.status!=='booked'}).reverse().slice(0,50);
+  var h='<div class="stats"><div class="stat"><b>'+tod.length+'</b><span>Visits today</span></div><div class="stat"><b>'+up.length+'</b><span>Coming up</span></div><div class="stat"><b>'+late.length+'</b><span>Not updated yet</span></div><div class="stat"><b>'+vv.filter(function(v){return v.status==='done'}).length+'</b><span>Visited</span></div></div>';
+  h+='<p class="hint">Tap <b>Remind me</b> on a visit to add it to your phone calendar. Your phone then reminds you at 8 AM that day and 1 hour before, even when this app is closed.</p>';
+  h+='<div class="panel"><h3>Today</h3>'+visitRows(tod)+'</div><div style="height:16px"></div>';
+  if(late.length)h+='<div class="panel"><h3>Past visits to update: did the customer come?</h3>'+visitRows(late)+'</div><div style="height:16px"></div>';
+  h+='<div class="panel"><h3>Coming up</h3>'+visitRows(up)+'</div><div style="height:16px"></div>';
+  h+='<div class="panel"><h3>Finished visits</h3>'+visitRows(hist)+'</div>';
+  return h;
+}
 /* ---------- download (Excel-ready CSV, admin only) ---------- */
 function csvCell(v){v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
 function downloadCsv(name,rows){
@@ -535,6 +579,7 @@ function body(){
   else if(tab==='reports'){h+=reportBody()}
   else if(tab==='team'){h+=me.role==='admin'?teamAdmin():teamManager()}
   else if(tab==='export'){h+=exportBody()}
+  else if(tab==='visits'){h+=visitsBody()}
   else if(tab==='history'){
     h+='<div class="panel"><h3>Who was added to or taken off which lead</h3>';
     if(!log.length)h+='<div class="empty">Nothing yet.</div>';
@@ -612,7 +657,7 @@ function editForm(){
   var mgrs=users.filter(function(u){return u.role==='manager'&&u.active&&u.id!==a.id});
   return '<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Edit person"><div class="row" style="justify-content:space-between"><h2>Edit person</h2><button class="btn small" data-close="1">Close</button></div>'+
     '<p class="hint">'+esc(a.email)+'</p><div class="form"><label for="eu_name">Name</label><input type="text" id="eu_name" value="'+esc(a.name)+'">'+
-    '<label for="eu_role">Role</label><select id="eu_role">'+['agent','manager','admin'].map(function(r){return '<option value="'+r+'"'+(a.role===r?' selected':'')+'>'+ROLEWORD[r]+'</option>'}).join('')+'</select>'+
+    '<p class="hint">Changing a role keeps this person\'s leads. Only removing someone sends their open leads back to the inbox.</p><label for="eu_role">Role</label><select id="eu_role">'+['agent','manager','admin'].map(function(r){return '<option value="'+r+'"'+(a.role===r?' selected':'')+'>'+ROLEWORD[r]+'</option>'}).join('')+'</select>'+
     '<label for="eu_mgr">Reports to (for agents)</label><select id="eu_mgr"><option value="">No manager</option>'+mgrs.map(function(u){return '<option value="'+u.id+'"'+(a.manager_id===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</select>'+
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-saveuser="'+a.id+'">Save</button></div></div></aside>';
 }
@@ -645,7 +690,7 @@ async function enter(){
   render();
 }
 function signOut(){keep={nm:'',em:''};
-  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];
+  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];
   if(t){fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{'apikey':CFG.key,'Authorization':'Bearer '+t}}).catch(function(){})}
   view='login';authMode='login';authMsg='';render();
 }
@@ -680,11 +725,13 @@ var H={
       function(n){return n+(me.role==='admin'?' was added. Give the lead to agents from the Inbox.':' was added. It is now in the admin\'s inbox, and only the admin can give it to agents.')});
   },
   assign:function(d){
-    var id=+d.assign,ids=[].slice.call(document.querySelectorAll('input[data-ag="'+id+'"]:checked')).map(function(x){return x.value}),mg=val('mg'+id);
-    if(!ids.length&&!mg){say('Tick at least one agent first.',true);return render()}
+    var id=+d.assign,ids=[].slice.call(document.querySelectorAll('input[data-ag="'+id+'"]:checked')).map(function(x){return x.value}),mg=[].slice.call(document.querySelectorAll('input[data-mg="'+id+'"]:checked')).map(function(x){return x.value});
+    if(!ids.length&&!mg.length){say('Tick at least one person first.',true);return render()}
+    if(mg.length>1){say('Tick only one manager for a lead. You can tick as many agents as you like.',true);return render()}
     act(async function(){
-      if(ids.length)await rpc('assign_lead',{p_lead:id,p_agents:ids});else await rpc('assign_manager',{p_lead:id,p_manager:mg});
-      return ids.length?ids.map(uname).join(' and '):uname(mg)},function(n){return 'Lead given to '+n+'.'});
+      if(mg.length)await rpc('assign_manager',{p_lead:id,p_manager:mg[0]});
+      if(ids.length)await rpc('assign_lead',{p_lead:id,p_agents:ids});
+      return mg.concat(ids).map(uname).join(' and ')},function(n){return 'Lead given to '+n+'.'});
   },
   unassign:function(d){var p=d.unassign.split('|');act(function(){return rpc('unassign_agent',{p_lead:+p[0],p_agent:p[1]})},'Agent taken off the lead.')},
   addagent:function(d){var a=val('ad');act(function(){return rpc('assign_lead',{p_lead:+d.addagent,p_agents:[a]})},'Agent added to the lead.')},
@@ -703,7 +750,7 @@ var H={
       if(detailsChanged){await rpc('set_lead_details',{p_lead:l.id,p_project:proj,p_email:em});did.push('details')}
       if(note){await ins('lead_notes',{lead_id:l.id,user_id:me.id,note:note});did.push('note')}
       if(fn){await ins('follow_ups',{lead_id:l.id,user_id:me.id,due_at:iso(day(fd))+'T09:00:00',note:fn});did.push('follow-up')}
-      if(vd){await ins('site_visits',{lead_id:l.id,agent_id:me.id,visit_date:vd,slot:vs});did.push('site visit')}
+      if(vd){await ins('site_visits',{lead_id:l.id,agent_id:me.id,visit_date:vd,slot:vs,property_text:proj||null});did.push('site visit')}
       var newStatus=st;
       if(vd&&!statusChanged&&(l.status==='new'||l.status==='contacted'))newStatus='visit_booked';
       if(newStatus!==l.status){await rpc('set_lead_status',{p_lead:l.id,p_status:newStatus});did.push('status')}
@@ -727,6 +774,14 @@ var H={
   dl:function(d){
     if(d.dl==='leads')downloadCsv('Reja-leads-'+iso(new Date())+'.csv',allLeadsRows());
     else{var dt=val('exp_date')||iso(new Date());downloadCsv('Reja-activity-'+dt+'.csv',dayRows(dt))}
+  },
+  ics:function(d){var v=visits.filter(function(x){return x.id===+d.ics})[0];if(v)visitIcs(v)},
+  vstat:function(d){
+    var p=d.vstat.split('|'),v=visits.filter(function(x){return x.id===+p[0]})[0],l=v&&LD(v.lead);if(!v||!l)return;
+    act(async function(){
+      await http('PATCH','/rest/v1/site_visits?id=eq.'+(+p[0]),{status:p[1]},{prefer:'return=minimal'});
+      if(p[1]==='done'&&(l.status==='visit_booked'||l.status==='new'||l.status==='contacted'))await rpc('set_lead_status',{p_lead:l.id,p_status:'visited'});
+    },p[1]==='done'?'Marked as visited.':p[1]==='missed'?'Marked as missed.':'Visit cancelled.');
   },
   rmemail:function(d){act(function(){return rpc('admin_remove_email',{p_email:d.rmemail})},'Email removed from the list.')}
 };
