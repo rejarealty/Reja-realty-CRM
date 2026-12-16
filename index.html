@@ -220,12 +220,22 @@ async function loadMe(){
   var r=await q('users','select=*&id=eq.'+S.uid);
   me=r&&r[0]?{id:r[0].id,name:r[0].name,email:r[0].email,role:r[0].role,active:r[0].active}:null;
 }
-async function reload(){
+var noSnap=false;
+async function fetchAll(){
+  if(!noSnap){
+    try{
+      var n=await rpc('get_snapshot');
+      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log];
+    }catch(e){if(e.status!==404&&!/get_snapshot|schema cache/i.test(e.message||''))throw e;noSnap=true}
+  }
   var calls=[rpc('get_people'),q('leads','select=*&order=created_at.desc&limit=1000'),q('lead_agents'),q('lead_notes','select=*&order=created_at.asc&limit=5000'),
     q('lead_assignments','select=*&order=created_at.desc&limit=2000'),q('bookings','select=*&order=booking_date.asc&limit=2000'),q('booking_agents'),
     q('follow_ups','select=*&order=due_at.asc&limit=2000'),q('site_visits','select=*&order=created_at.asc&limit=2000')];
   if(me.role==='admin'){calls.push(q('users','select=*&order=created_at.asc'));calls.push(q('allowed_emails','select=*&order=created_at.asc'));calls.push(q('access_requests','select=*&order=requested_at.asc'));calls.push(q('audit_log','select=*&order=created_at.desc&limit=5000'))}
-  var r=await Promise.all(calls);
+  return Promise.all(calls);
+}
+async function reload(){
+  var r=await fetchAll();
   users=r[0].map(function(p){return{id:p.id,name:p.name,role:p.role,mgr:p.manager_id,active:p.active}});
   var la={},notes={},bk={},vs={};
   r[2].forEach(function(x){(la[x.lead_id]=la[x.lead_id]||[]).push(x.agent_id)});
@@ -244,11 +254,16 @@ async function reload(){
   audit=me.role==='admin'?r[12]:[];
   lastLoad=Date.now();
 }
-async function act(fn,okmsg){
+function showSaving(){var t=document.querySelector('.tabs');if(!t||document.getElementById('saving'))return;var d=document.createElement('div');d.className='msg';d.id='saving';d.textContent='Saving…';t.parentNode.insertBefore(d,t)}
+function typing(){var e=document.activeElement;return !!(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))}
+async function act(fn,okmsg,optim){
   if(busy)return;busy=true;
-  try{var res=await fn();await reload();if(okmsg)say(typeof okmsg==='function'?okmsg(res):okmsg)}
-  catch(e){say(friendly(e),true)}
-  busy=false;render();
+  if(optim){try{optim()}catch(e){}say('Saving…');render()}else showSaving();
+  var ok=false;
+  try{var res=await fn();ok=true;if(okmsg)say(typeof okmsg==='function'?okmsg(res):okmsg);render()}
+  catch(e){say(friendly(e),true);render()}
+  try{await reload();loadErr='';if(!ok||!typing())render()}catch(e){loadErr='Could not refresh: '+e.message;render()}
+  busy=false;
 }
 function friendly(e){
   var m=e.message||'Something went wrong.';
@@ -605,7 +620,13 @@ function drawer(){
     '<div class="hint">'+esc(l.phone)+' · '+SOURCE[l.source]+' · added '+ago(l.ago).toLowerCase()+'</div>'+
     '<h4>Details</h4><dl class="kv"><dt>Project</dt><dd>'+(l.project?esc(l.project):'Not given')+'</dd><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd><dt>Status</dt><dd>'+pill(l.status)+'</dd>'+
     '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given yet')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))+(me.role!=='agent'&&ce?' <button class="btn small" data-unassign="'+l.id+'|'+a+'" aria-label="Take '+esc(uname(a))+' off this lead">Remove</button>':'')}).join('<br>'):'Not given yet')+'</dd></dl>';
-  if(me.role!=='agent'&&ce){
+  if(me.role==='admin'){
+    var amgr=users.filter(function(u){return u.role==='manager'&&u.active}),aag=users.filter(function(u){return u.role==='agent'&&u.active});
+    h+='<h4>Change who has this lead</h4><div class="form"><p class="hint" style="margin:0 0 6px">Use this if the lead went to the wrong person. Pick the right manager and agents, then save. Leave everything empty to send it back to your inbox.</p>'+
+      '<label for="rg_mgr">Manager</label><select id="rg_mgr"><option value="">No manager</option>'+amgr.map(function(u){return '<option value="'+u.id+'"'+(l.mgr===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</select>'+
+      '<label>Agents</label><div class="chks">'+(aag.length?aag.map(function(u){return '<label class="chk"><input type="checkbox" data-rg="1" value="'+u.id+'"'+(l.agents.indexOf(u.id)>-1?' checked':'')+'> '+esc(u.name)+'</label>'}).join(''):'<span class="hint">No agents yet.</span>')+'</div>'+
+      '<div class="row" style="margin-top:10px"><button class="btn primary small" data-reassign="'+l.id+'">Save assignment</button></div></div>';
+  }else if(me.role!=='agent'&&ce){
     var pool=(me.role==='admin'?users.filter(function(u){return u.role==='agent'&&u.active}):agentsOf(me.id)).filter(function(u){return l.agents.indexOf(u.id)<0});
     if(pool.length)h+='<h4>Add another agent to this lead</h4><div class="row"><select id="ad">'+pool.map(function(u){return '<option value="'+u.id+'">'+esc(u.name)+'</option>'}).join('')+'</select><button class="btn small" data-addagent="'+l.id+'">Add agent</button></div><p class="hint">Several agents can work on one lead together.</p>';
   }
@@ -676,12 +697,12 @@ function render(){
   if(addOpen)h+=addForm();else if(editUser)h+=editForm();else if(openLead)h+=drawer();
   root.innerHTML=h;
   [].forEach.call(root.querySelectorAll('table'),function(t){var hs=[].map.call(t.querySelectorAll('thead th'),function(x){return x.textContent.trim()});[].forEach.call(t.querySelectorAll('tbody tr'),function(tr){[].forEach.call(tr.children,function(td,i){td.setAttribute('data-label',hs[i]||'')})})});
-  flash='';
+  
 }
 
 /* ---------- entering and leaving ---------- */
 async function enter(){
-  view='boot';render();
+  flash='';view='boot';render();
   try{
     await loadMe();
     if(!me||!me.active){view='blocked';authMsg=me?'Your account is not active. Ask your admin.':'This account is not set up in the CRM. Ask your admin to approve your email.';render();return}
@@ -714,9 +735,9 @@ var H={
   mode:function(d){authMode=d.mode;authMsg='';render()},
   logout:function(){signOut()},
   refresh:function(){act(async function(){},'Up to date.')},
-  tab:function(d){tab=d.tab;openLead=null;editUser=null;confirmRemove=null;render()},
-  open:function(d,t,e){if(e.target.closest('button,select,input,label'))return;openLead=+d.open;render()},
-  close:function(){openLead=null;addOpen=false;editUser=null;render()},
+  tab:function(d){flash='';tab=d.tab;openLead=null;editUser=null;confirmRemove=null;render()},
+  open:function(d,t,e){if(e.target.closest('button,select,input,label'))return;flash='';openLead=+d.open;render()},
+  close:function(){flash='';openLead=null;addOpen=false;editUser=null;render()},
   rep:function(d){repPeriod=d.rep;tab='reports';openLead=null;render()},
   addlead:function(){addOpen=true;openLead=null;draft={};render()},
   savelead:function(){
@@ -728,10 +749,16 @@ var H={
     var id=+d.assign,ids=[].slice.call(document.querySelectorAll('input[data-ag="'+id+'"]:checked')).map(function(x){return x.value}),mg=[].slice.call(document.querySelectorAll('input[data-mg="'+id+'"]:checked')).map(function(x){return x.value});
     if(!ids.length&&!mg.length){say('Tick at least one person first.',true);return render()}
     if(mg.length>1){say('Tick only one manager for a lead. You can tick as many agents as you like.',true);return render()}
+    var l0=LD(id);
     act(async function(){
-      if(mg.length)await rpc('assign_manager',{p_lead:id,p_manager:mg[0]});
-      if(ids.length)await rpc('assign_lead',{p_lead:id,p_agents:ids});
-      return mg.concat(ids).map(uname).join(' and ')},function(n){return 'Lead given to '+n+'.'});
+      await Promise.all([mg.length?rpc('assign_manager',{p_lead:id,p_manager:mg[0]}):null,ids.length?rpc('assign_lead',{p_lead:id,p_agents:ids}):null]);
+      return mg.concat(ids).map(uname).join(' and ')},function(n){return 'Lead given to '+n+'.'},function(){if(l0){if(mg.length)l0.mgr=mg[0];ids.forEach(function(x){if(l0.agents.indexOf(x)<0)l0.agents.push(x)})}});
+  },
+  reassign:function(d){
+    var id=+d.reassign,l=LD(id),mg=val('rg_mgr')||null,ids=[].slice.call(document.querySelectorAll('input[data-rg]:checked')).map(function(x){return x.value});
+    act(function(){return rpc('admin_reassign_lead',{p_lead:id,p_manager:mg,p_agents:ids})},
+      (!mg&&!ids.length)?'Lead is back in your inbox.':'Lead now with '+(mg?[mg].concat(ids):ids).map(uname).join(' and ')+'.',
+      function(){l.mgr=mg;l.agents=ids.slice()});
   },
   unassign:function(d){var p=d.unassign.split('|');act(function(){return rpc('unassign_agent',{p_lead:+p[0],p_agent:p[1]})},'Agent taken off the lead.')},
   addagent:function(d){var a=val('ad');act(function(){return rpc('assign_lead',{p_lead:+d.addagent,p_agents:[a]})},'Agent added to the lead.')},
