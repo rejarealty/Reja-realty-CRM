@@ -158,7 +158,7 @@ var SRC_ORDER=['website','whatsapp','phone','walk_in','instagram','youtube','ref
 var ROLEWORD={admin:'Admin',manager:'Manager',agent:'Agent'};
 
 var S=null,me=null;
-var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],expDate='';
+var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],expFrom='',expTo='',expSet=false;
 var view='boot',authMode='login',authMsg='',authErr=false;
 var tab='',filter='all',openLead=null,addOpen=false,editUser=null,draft={},flash='',flashErr=false,confirmRemove=null,busy=false,loadErr='';
 var keep={nm:'',em:''},repPeriod='week',repAgent='all',lastLoad=0;
@@ -249,6 +249,7 @@ async function reload(){
   log=r[4].map(function(a){return{t:fmtT(a.created_at),lead:a.lead_id,user:a.user_id,action:a.action,by:a.by_user}});
   follow=r[7].map(function(f){return{id:f.id,lead:f.lead_id,agent:f.user_id,due:daysFromToday(f.due_at),note:f.note||'',done:f.done}});
   accounts=me.role==='admin'?r[9]:[];
+  var selfp=users.filter(function(u){return u.id===me.id})[0];if(selfp)me.name=selfp.name;
   allowed=me.role==='admin'?r[10]:[];
   requests=me.role==='admin'?r[11]:[];
   audit=me.role==='admin'?r[12]:[];
@@ -436,9 +437,10 @@ function bookingTab(kind){
     h+='</tbody></table></div><p class="hint" style="padding:8px 14px;margin:0">A lead appears here as soon as its status is '+word+'. A rebooking cancels the booking it replaces.</p>'}
   return h+'</div>';
 }
+function pendingReqs(){var have={};accounts.forEach(function(a){have[a.email]=1});return requests.filter(function(r){return r.status==='pending'&&!have[r.email]})}
 function reqPanel(){
   var mgrs=users.filter(function(u){return u.role==='manager'&&u.active});
-  var pend=requests.filter(function(r){return r.status==='pending'}),rej=requests.filter(function(r){return r.status==='rejected'});
+  var pend=pendingReqs(),rej=requests.filter(function(r){return r.status==='rejected'});
   var h='<div class="panel"><h3>Access requests'+(pend.length?' ('+pend.length+' waiting)':'')+'</h3>';
   if(!pend.length&&!rej.length)return h+'<div class="empty">No one has asked for access. When someone taps "Request access" in the app, they appear here.</div></div><div style="height:16px"></div>';
   if(pend.length){h+='<div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Reports to</th><th></th></tr></thead><tbody>';
@@ -461,7 +463,7 @@ function teamAdmin(){
     if(a.id!==me.id){
       if(!a.active)act='<button class="btn small" data-restore="'+a.id+'">Restore</button>';
       else act='<button class="btn small" data-edituser="'+a.id+'">Edit</button> '+(confirmRemove===a.id?'<button class="btn danger small" data-remove="'+a.id+'">Yes, remove</button> <button class="btn small" data-cancel="1">Cancel</button>':'<button class="btn danger small" data-ask="'+a.id+'">Remove</button>');
-    }else act='<span class="sub">You</span>';
+    }else act='<span class="sub">You</span> <button class="btn small" data-edituser="'+a.id+'">Edit name</button>';
     h+='<tr><td><b>'+esc(a.name)+'</b>'+(a.active?'':'<span class="sub">Removed. History is kept.</span>')+'</td><td>'+esc(a.email)+'</td><td>'+ROLEWORD[a.role]+'</td><td>'+(a.manager_id?esc(uname(a.manager_id)):'')+'</td><td>'+(a.active?open:'')+'</td><td>'+act+'</td></tr>';
   });
   h+='</tbody></table></div></div><div style="height:16px"></div>';
@@ -534,18 +536,20 @@ function downloadCsv(name,rows){
 function dayStr(ts){return iso(parseTs(ts))}
 function timeStr(ts){return parseTs(ts).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}
 function ddmmyyyy(ts){var x=dayStr(ts).split('-');return x[2]+'-'+x[1]+'-'+x[0]}
-function allLeadsRows(){
+function inRange(ts){var d=dayStr(ts);return (!expFrom||d>=expFrom)&&(!expTo||d<=expTo)}
+function leadsInRange(){return leads.filter(function(l){return inRange(l.created)})}
+function allLeadsRows(list){
   var r=[['No','Date','Manager','Name','Email ID','Phone','Project','Feedback','Source','Looking for','Budget','Status','Booking or rebooking','Agreement value','Sale value']];
-  leads.slice().sort(function(a,b){return String(a.created)<String(b.created)?-1:1}).forEach(function(l,i){
+  list.slice().sort(function(a,b){return String(a.created)<String(b.created)?-1:1}).forEach(function(l,i){
     var b=activeB(l),bb=b[b.length-1];
     r.push([i+1,ddmmyyyy(l.created),l.agents.map(uname).join(', ')||(l.mgr?uname(l.mgr):''),l.name,l.email,l.rawPhone||l.phone,l.project,l.notes.map(function(n){return n.text}).join(' | '),SOURCE[l.source],l.want==='Not given'?'':l.want,l.budget==='Not given'?'':l.budget,STATUS[l.status],bb?(bb.kind==='rebooking'?'Rebooking':'Booking')+': '+bb.prop:'',bb?bb.agr:'',bb?bb.sale:'']);
   });
   return r;
 }
-function dayRows(d){
+function dayRows(){
   var ev=[];
   audit.forEach(function(a){
-    if(dayStr(a.created_at)!==d)return;
+    if(!inRange(a.created_at))return;
     var l=a.entity==='lead'?LD(+a.entity_id):(a.entity==='booking'?LD(+a.detail):null),what='';
     if(a.entity==='lead'){
       if(a.action==='created')what='Lead added ('+(SOURCE[a.detail]||a.detail)+')';
@@ -559,17 +563,35 @@ function dayRows(d){
     else what=a.entity+' '+a.action+(a.detail?' ('+a.detail+')':'');
     ev.push([a.created_at,l?l.name:(a.entity==='email'?a.entity_id:''),what,uname(a.user_id)]);
   });
-  leads.forEach(function(l){l.notes.forEach(function(n){if(dayStr(n.at)===d)ev.push([n.at,l.name,'Note: '+n.text,uname(n.by)])})});
+  leads.forEach(function(l){l.notes.forEach(function(n){if(inRange(n.at))ev.push([n.at,l.name,'Note: '+n.text,uname(n.by)])})});
   ev.sort(function(x,y){return String(x[0])<String(y[0])?-1:1});
-  return [['Time','Lead','What happened','Done by']].concat(ev.map(function(e){return [timeStr(e[0]),e[1],e[2],e[3]]}));
+  return [['Date','Time','Lead','What happened','Done by']].concat(ev.map(function(e){return [ddmmyyyy(e[0]),timeStr(e[0]),e[1],e[2],e[3]]}));
+}
+function fmtD(d){if(!d)return '';var x=d.split('-');return x[2]+'-'+x[1]+'-'+x[0]}
+function expLabel(){return (!expFrom&&!expTo)?'all time':(expFrom===expTo?fmtD(expFrom):'from '+(fmtD(expFrom)||'the start')+' to '+(fmtD(expTo)||'today'))}
+function expName(kind){return 'Reja-'+kind+'-'+((!expFrom&&!expTo)?'all':(expFrom===expTo?expFrom:(expFrom||'start')+'-to-'+(expTo||iso(new Date()))))+'.csv'}
+function presetRange(k){
+  var t=startOfDay(new Date()),mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));var a,b;
+  if(k==='today'){a=b=t}
+  else if(k==='yesterday'){a=b=day(-1)}
+  else if(k==='week'){a=mon;b=new Date(mon);b.setDate(mon.getDate()+6)}
+  else if(k==='lastweek'){a=new Date(mon);a.setDate(mon.getDate()-7);b=new Date(mon);b.setDate(mon.getDate()-1)}
+  else if(k==='month'){a=new Date(t.getFullYear(),t.getMonth(),1);b=new Date(t.getFullYear(),t.getMonth()+1,0)}
+  else if(k==='lastmonth'){a=new Date(t.getFullYear(),t.getMonth()-1,1);b=new Date(t.getFullYear(),t.getMonth(),0)}
+  else return {from:'',to:''};
+  return {from:iso(a),to:iso(b)};
 }
 function exportBody(){
-  if(!expDate)expDate=iso(new Date());
-  var n=dayRows(expDate).length-1;
+  if(!expSet){expFrom=expTo=iso(new Date());expSet=true}
+  var nl=leadsInRange().length,na=dayRows().length-1;
+  var pre=[['today','Today'],['yesterday','Yesterday'],['week','This week'],['lastweek','Last week'],['month','This month'],['lastmonth','Last month'],['all','All time']];
   return '<div class="panel"><h3>Download your data</h3><div style="padding:14px"><p class="hint" style="margin:0 0 12px">Files open in Excel. Everything you change in the CRM is already saved on the server. These downloads give you a copy you can keep.</p>'+
-    '<div class="row"><button class="btn primary" data-dl="leads">Download all leads ('+leads.length+')</button></div>'+
-    '<h4 style="margin:20px 0 8px">One day\'s activity</h4><div class="row"><input type="date" id="exp_date" value="'+expDate+'" aria-label="Day"><button class="btn primary" data-dl="day">Download this day ('+n+' updates)</button></div>'+
-    '<p class="hint">Shows who added leads, changed status, gave leads to agents, wrote notes and saved bookings on that day.</p></div></div>';
+    '<h4 style="margin:4px 0 8px">1. Choose the dates</h4><div class="row">'+pre.map(function(x){return '<button class="btn small" data-preset="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
+    '<div class="row" style="margin-top:10px"><label class="hint" for="exp_from">From</label><input type="date" id="exp_from" value="'+expFrom+'"><label class="hint" for="exp_to">To</label><input type="date" id="exp_to" value="'+expTo+'"></div>'+
+    '<p class="hint">Showing '+expLabel()+'. Weeks run Monday to Sunday.</p>'+
+    '<h4 style="margin:18px 0 8px">2. Download</h4><div class="row"><button class="btn primary" data-dl="leads">Download leads added in these dates ('+nl+')</button>'+
+    '<button class="btn" data-dl="day">Download activity in these dates ('+na+' updates)</button></div>'+
+    '<p class="hint">Leads: one row per lead added in those dates. Activity: who added leads, changed status, gave leads to agents, wrote notes and saved bookings.</p></div></div>';
 }
 function body(){
   var h='';
@@ -678,8 +700,8 @@ function editForm(){
   var mgrs=users.filter(function(u){return u.role==='manager'&&u.active&&u.id!==a.id});
   return '<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Edit person"><div class="row" style="justify-content:space-between"><h2>Edit person</h2><button class="btn small" data-close="1">Close</button></div>'+
     '<p class="hint">'+esc(a.email)+'</p><div class="form"><label for="eu_name">Name</label><input type="text" id="eu_name" value="'+esc(a.name)+'">'+
-    '<p class="hint">Changing a role keeps this person\'s leads. Only removing someone sends their open leads back to the inbox.</p><label for="eu_role">Role</label><select id="eu_role">'+['agent','manager','admin'].map(function(r){return '<option value="'+r+'"'+(a.role===r?' selected':'')+'>'+ROLEWORD[r]+'</option>'}).join('')+'</select>'+
-    '<label for="eu_mgr">Reports to (for agents)</label><select id="eu_mgr"><option value="">No manager</option>'+mgrs.map(function(u){return '<option value="'+u.id+'"'+(a.manager_id===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</select>'+
+    '<p class="hint">Changing a role keeps this person\'s leads. Only removing someone sends their open leads back to the inbox.</p><label for="eu_role">Role</label><select id="eu_role"'+(a.id===me.id?' disabled':'')+'>'+['agent','manager','admin'].map(function(r){return '<option value="'+r+'"'+(a.role===r?' selected':'')+'>'+ROLEWORD[r]+'</option>'}).join('')+'</select>'+
+    '<label for="eu_mgr">Reports to (for agents)</label><select id="eu_mgr"'+(a.id===me.id?' disabled':'')+'><option value="">No manager</option>'+mgrs.map(function(u){return '<option value="'+u.id+'"'+(a.manager_id===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</select>'+
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-saveuser="'+a.id+'">Save</button></div></div></aside>';
 }
 function render(){
@@ -692,7 +714,7 @@ function render(){
   if(loadErr)h+='<div class="msg err" role="status">'+esc(loadErr)+'</div>';
   if(flash)h+='<div class="msg'+(flashErr?' err':'')+'" role="status">'+esc(flash)+'</div>';
   h+=reportAlert()+stats();
-  h+='<div class="tabs" role="tablist">'+tabsFor().map(function(t){var n=t[0]==='inbox'?inboxList().length:(t[0]==='team'&&me.role==='admin'?requests.filter(function(r){return r.status==='pending'}).length:0);return '<button class="tab" role="tab" aria-selected="'+(tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+(n?'<span class="n">'+n+'</span>':'')+'</button>'}).join('')+'</div>';
+  h+='<div class="tabs" role="tablist">'+tabsFor().map(function(t){var n=t[0]==='inbox'?inboxList().length:(t[0]==='team'&&me.role==='admin'?pendingReqs().length:0);return '<button class="tab" role="tab" aria-selected="'+(tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+(n?'<span class="n">'+n+'</span>':'')+'</button>'}).join('')+'</div>';
   h+=body();
   if(addOpen)h+=addForm();else if(editUser)h+=editForm();else if(openLead)h+=drawer();
   root.innerHTML=h;
@@ -798,17 +820,10 @@ var H={
   },
   approvereq:function(d){var r=val('rr_'+d.approvereq)||'agent';act(function(){return rpc('admin_decide_request',{p_email:d.approvereq,p_approve:true,p_role:r,p_manager:r==='agent'?(val('rm_'+d.approvereq)||null):null})},d.approvereq+' is approved. Tell them to open the app, enter their email and create a password.')},
   rejectreq:function(d){act(function(){return rpc('admin_decide_request',{p_email:d.rejectreq,p_approve:false,p_role:null,p_manager:null})},d.rejectreq+' was rejected.')},
+  preset:function(d){var r=presetRange(d.preset);expFrom=r.from;expTo=r.to;expSet=true;render()},
   dl:function(d){
-    if(d.dl==='leads')downloadCsv('Reja-leads-'+iso(new Date())+'.csv',allLeadsRows());
-    else{var dt=val('exp_date')||iso(new Date());downloadCsv('Reja-activity-'+dt+'.csv',dayRows(dt))}
-  },
-  ics:function(d){var v=visits.filter(function(x){return x.id===+d.ics})[0];if(v)visitIcs(v)},
-  vstat:function(d){
-    var p=d.vstat.split('|'),v=visits.filter(function(x){return x.id===+p[0]})[0],l=v&&LD(v.lead);if(!v||!l)return;
-    act(async function(){
-      await http('PATCH','/rest/v1/site_visits?id=eq.'+(+p[0]),{status:p[1]},{prefer:'return=minimal'});
-      if(p[1]==='done'&&(l.status==='visit_booked'||l.status==='new'||l.status==='contacted'))await rpc('set_lead_status',{p_lead:l.id,p_status:'visited'});
-    },p[1]==='done'?'Marked as visited.':p[1]==='missed'?'Marked as missed.':'Visit cancelled.');
+    if(d.dl==='leads')downloadCsv(expName('leads'),allLeadsRows(leadsInRange()));
+    else downloadCsv(expName('activity'),dayRows());
   },
   rmemail:function(d){act(function(){return rpc('admin_remove_email',{p_email:d.rmemail})},'Email removed from the list.')}
 };
@@ -823,7 +838,7 @@ document.addEventListener('submit',function(e){
   e.preventDefault();var f=e.target.getAttribute('data-form');
   if(f&&A[f])A[f]();
 });
-document.addEventListener('change',function(e){var i=e.target.id;if(i==='flt'){filter=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_date'){expDate=e.target.value;render()}});
+document.addEventListener('change',function(e){var i=e.target.id;if(i==='flt'){filter=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_from'){expFrom=e.target.value;expSet=true;if(expTo&&expFrom>expTo)expTo=expFrom;render()}else if(i==='exp_to'){expTo=e.target.value;expSet=true;if(expFrom&&expTo<expFrom)expFrom=expTo;render()}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&(openLead||addOpen||editUser)){openLead=null;addOpen=false;editUser=null;render()}});
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'&&view==='app'&&!busy&&!addOpen&&!editUser&&Date.now()-lastLoad>60000){reload().then(function(){loadErr='';render()}).catch(function(e){loadErr='Could not refresh: '+e.message;render()})}
