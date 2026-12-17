@@ -158,7 +158,7 @@ var SRC_ORDER=['website','whatsapp','phone','walk_in','instagram','youtube','ref
 var ROLEWORD={admin:'Admin',manager:'Manager',agent:'Agent'};
 
 var S=null,me=null;
-var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],expFrom='',expTo='',expSet=false;
+var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],docs=[],expFrom='',expTo='',expSet=false;
 var view='boot',authMode='login',authMsg='',authErr=false;
 var tab='',filter='all',openLead=null,addOpen=false,editUser=null,draft={},flash='',flashErr=false,confirmRemove=null,busy=false,loadErr='';
 var keep={nm:'',em:''},repPeriod='week',repAgent='all',lastLoad=0;
@@ -225,13 +225,14 @@ async function fetchAll(){
   if(!noSnap){
     try{
       var n=await rpc('get_snapshot');
-      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log];
+      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log,n.lead_documents||[]];
     }catch(e){if(e.status!==404&&!/get_snapshot|schema cache/i.test(e.message||''))throw e;noSnap=true}
   }
   var calls=[rpc('get_people'),q('leads','select=*&order=created_at.desc&limit=1000'),q('lead_agents'),q('lead_notes','select=*&order=created_at.asc&limit=5000'),
     q('lead_assignments','select=*&order=created_at.desc&limit=2000'),q('bookings','select=*&order=booking_date.asc&limit=2000'),q('booking_agents'),
     q('follow_ups','select=*&order=due_at.asc&limit=2000'),q('site_visits','select=*&order=created_at.asc&limit=2000')];
-  if(me.role==='admin'){calls.push(q('users','select=*&order=created_at.asc'));calls.push(q('allowed_emails','select=*&order=created_at.asc'));calls.push(q('access_requests','select=*&order=requested_at.asc'));calls.push(q('audit_log','select=*&order=created_at.desc&limit=5000'))}
+  if(me.role==='admin'){calls.push(q('users','select=*&order=created_at.asc'));calls.push(q('allowed_emails','select=*&order=created_at.asc'));calls.push(q('access_requests','select=*&order=requested_at.asc'));calls.push(q('audit_log','select=*&order=created_at.desc&limit=5000'))}else{for(var z=0;z<4;z++)calls.push(Promise.resolve([]))}
+  calls.push(q('lead_documents','select=*&order=created_at.asc&limit=3000').catch(function(){return []}));
   return Promise.all(calls);
 }
 async function reload(){
@@ -249,6 +250,7 @@ async function reload(){
   log=r[4].map(function(a){return{t:fmtT(a.created_at),lead:a.lead_id,user:a.user_id,action:a.action,by:a.by_user}});
   follow=r[7].map(function(f){return{id:f.id,lead:f.lead_id,agent:f.user_id,due:daysFromToday(f.due_at),note:f.note||'',done:f.done}});
   accounts=me.role==='admin'?r[9]:[];
+  docs=(r[13]||[]).map(function(d){return{id:d.id,lead:d.lead_id,name:d.file_name,size:d.size_bytes,by:d.uploaded_by,at:d.created_at,path:d.storage_path}});
   var selfp=users.filter(function(u){return u.id===me.id})[0];if(selfp)me.name=selfp.name;
   allowed=me.role==='admin'?r[10]:[];
   requests=me.role==='admin'?r[11]:[];
@@ -432,8 +434,8 @@ function bookingTab(kind){
   var sa=0,ss=0;rows.forEach(function(r){if(r.b){sa+=r.b.agr||0;ss+=r.b.sale||0}});
   var h='<div class="stats"><div class="stat"><b>'+rows.length+'</b><span>Leads at '+word+'</span></div><div class="stat"><b>'+inr(sa)+'</b><span>Agreement value</span></div><div class="stat"><b>'+inr(ss)+'</b><span>Sale value</span></div></div><div class="panel"><h3>'+word+'s</h3>';
   if(!rows.length)h+='<div class="empty">No leads at '+word+' yet. Change a lead\'s status to '+word+', or save a '+word.toLowerCase()+' inside the lead.</div>';
-  else{h+='<div class="scroll"><table><thead><tr><th>Lead</th><th>Property</th><th>Date</th><th>Agreement value</th><th>Sale value</th><th>Agents</th></tr></thead><tbody>';
-    rows.forEach(function(r){var b=r.b;h+='<tr class="click" data-open="'+r.l.id+'"><td><b>'+esc(r.l.name)+'</b><span class="sub">'+esc(r.l.phone)+'</span></td><td>'+(b?esc(b.prop):'<span class="sub">Details not added yet</span>')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+(r.l.agents.map(uname).map(esc).join(', ')||'<span class="sub">Not given yet</span>')+'</td></tr>'});
+  else{h+='<div class="scroll"><table><thead><tr><th>Lead</th><th>Property</th><th>Date</th><th>Agreement value</th><th>Sale value</th><th>Documents</th><th>Agents</th></tr></thead><tbody>';
+    rows.forEach(function(r){var b=r.b;h+='<tr class="click" data-open="'+r.l.id+'"><td><b>'+esc(r.l.name)+'</b><span class="sub">'+esc(r.l.phone)+'</span></td><td>'+(b?esc(b.prop):'<span class="sub">Details not added yet</span>')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+(docsOf(r.l.id).length||'<span class="sub">None</span>')+'</td><td>'+(r.l.agents.map(uname).map(esc).join(', ')||'<span class="sub">Not given yet</span>')+'</td></tr>'});
     h+='</tbody></table></div><p class="hint" style="padding:8px 14px;margin:0">A lead appears here as soon as its status is '+word+'. A rebooking cancels the booking it replaces.</p>'}
   return h+'</div>';
 }
@@ -483,6 +485,53 @@ function teamManager(){
   ag.forEach(function(u){var ls=leads.filter(function(l){return l.agents.indexOf(u.id)>-1});
     h+='<tr><td><b>'+esc(u.name)+'</b></td><td>'+ls.filter(isOpen).length+'</td><td>'+ls.filter(function(l){return l.visit}).length+'</td><td>'+follow.filter(function(f){return f.agent===u.id&&!f.done&&f.due<=0}).length+'</td></tr>'});
   return h+'</tbody></table></div></div><p class="hint">Managers cannot add or remove people. Only the admin can.</p>';
+}
+/* ---------- booking documents (managers and admin upload, only admin downloads) ---------- */
+var DOC_OK={pdf:1,jpg:1,jpeg:1,png:1,doc:1,docx:1,xlsx:1},DOC_MAX=10*1024*1024;
+function docsOf(id){return docs.filter(function(d){return d.lead===id})}
+function atBooking(l){return l.status==='booking'||l.status==='rebooking'||activeB(l).length>0}
+function sizeTxt(n){n=+n||0;return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+async function authFetch(url,o,retried){
+  o=o||{};o.headers=Object.assign({'apikey':CFG.key,'Authorization':'Bearer '+S.access_token},o.headers||{});
+  var r;try{r=await fetch(url,o)}catch(e){throw new Error('Cannot reach the server. Check your internet and try again.')}
+  if(r.status===401&&!retried&&await refresh())return authFetch(url,o,true);
+  return r;
+}
+function safeFile(n){return n.replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').slice(-80)||'file'}
+async function uploadDocs(leadId,files){
+  var done=0;
+  for(var i=0;i<files.length;i++){
+    var f=files[i],ext=(f.name.split('.').pop()||'').toLowerCase();
+    if(!DOC_OK[ext])throw new Error(f.name+': use PDF, JPG, PNG, Word or Excel files.');
+    if(f.size>DOC_MAX)throw new Error(f.name+' is bigger than 10 MB.');
+    if(f.size<=0)throw new Error(f.name+' is empty.');
+    var path=leadId+'/'+Date.now()+'-'+i+'-'+safeFile(f.name);
+    var r=await authFetch(CFG.url+'/storage/v1/object/booking-docs/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{'Content-Type':f.type||'application/octet-stream','x-upsert':'false','cache-control':'3600'},body:f});
+    if(!r.ok){var j=null;try{j=await r.json()}catch(e){}throw new Error(r.status===403||/row-level|policy|unauthor/i.test((j&&(j.message||j.error))||'')?'You are not allowed to upload here.':((j&&(j.message||j.error))||'Upload failed.'))}
+    await rpc('add_lead_document',{p_lead:leadId,p_name:f.name,p_path:path,p_size:f.size,p_type:f.type||'application/octet-stream'});
+    done++;
+  }
+  return done;
+}
+async function downloadDoc(d){
+  var r=await authFetch(CFG.url+'/storage/v1/object/authenticated/booking-docs/'+d.path.split('/').map(encodeURIComponent).join('/'));
+  if(!r.ok)throw new Error('Could not download this file.');
+  var b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=d.name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
+}
+function docsBox(l,ce){
+  if(!atBooking(l))return '';
+  var list=docsOf(l.id),admin=me.role==='admin',canUp=(admin||me.role==='manager')&&ce;
+  var h='<h4>Booking documents</h4>';
+  if(!list.length)h+='<p class="hint">No documents uploaded yet.</p>';
+  list.forEach(function(d){
+    h+='<div class="note">'+esc(d.name)+'<small>'+sizeTxt(d.size)+' · '+esc(uname(d.by))+' · '+esc(fmtT(d.at))+'</small>'+
+      (admin?'<div class="row" style="margin-top:6px"><button class="btn small" data-docdl="'+d.id+'">Download</button><button class="btn danger small" data-docrm="'+d.id+'">Delete</button></div>':'')+'</div>';
+  });
+  if(canUp)h+='<div class="row" style="margin-top:8px"><input type="file" id="docfile" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx" aria-label="Choose documents"><button class="btn primary small" data-docup="'+l.id+'">Upload</button></div><p class="hint">PDF, JPG, PNG, Word or Excel. Up to 10 MB each.</p>';
+  else if(me.role!=='admin')h+='<p class="hint">Managers upload the documents. Only the admin can download them.</p>';
+  if(canUp&&!admin)h+='<p class="hint">Only the admin can download these files.</p>';
+  return h;
 }
 /* ---------- visits ---------- */
 var SLOT={morning:{t:'Morning',h:10},afternoon:{t:'Afternoon',h:14},evening:{t:'Evening',h:17}};
@@ -659,6 +708,7 @@ function drawer(){
   if(!l.bookings.length)h+='<p class="hint">No booking yet.</p>';
   l.bookings.forEach(function(b){h+='<div class="note">'+(b.kind==='rebooking'?'Rebooking':'Booking')+': '+esc(b.prop)+' <span class="pill" data-s="'+(b.status==='active'?'closed_won':'closed_lost')+'">'+(b.status==='active'?'Active':'Cancelled')+'</span><small>Agreement '+inr(b.agr)+' · Sale '+inr(b.sale)+' · '+fmt(b.date)+'</small></div>'});
   if(l.visit)h+='<h4>Site visit</h4><p class="hint">Booked: '+fmt(localDate(l.visit.date))+', '+l.visit.slot+'</p>';
+  h+=docsBox(l,ce);
   var hist=log.filter(function(e){return e.lead===l.id});
   h+='<h4>Who handled it</h4>';
   if(!hist.length)h+='<p class="hint">Still in the admin inbox.</p>';
@@ -677,7 +727,7 @@ function drawer(){
     (open.length?'<select id="bf" aria-label="Replaces which booking"><option value="">Replaces…</option>'+open.map(function(b){return '<option value="'+b.id+'">'+esc(b.prop)+'</option>'}).join('')+'</select>':'')+
     '<input type="text" id="bp" placeholder="Property or project" value="" aria-label="Property"><input type="date" id="bd" aria-label="Booking date" value="'+iso(new Date())+'"></div>'+
     '<div class="row" style="margin-top:6px"><input type="text" id="ba" placeholder="Agreement value ₹" inputmode="numeric" aria-label="Agreement value"><input type="text" id="bs" placeholder="Sale value ₹" inputmode="numeric" aria-label="Sale value"></div>'+
-    '<p class="hint">A rebooking cancels the booking it replaces.</p>'+
+    '<p class="hint">A rebooking cancels the booking it replaces. Once the lead is at Booking, managers upload the customer\'s documents in the Booking documents box above.</p>'+
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-submitlead="'+l.id+'">Submit</button></div></div></div></aside>';
   return h;
 }
@@ -733,7 +783,7 @@ async function enter(){
   render();
 }
 function signOut(){keep={nm:'',em:''};
-  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];
+  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];docs=[];
   if(t){fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{'apikey':CFG.key,'Authorization':'Bearer '+t}}).catch(function(){})}
   view='login';authMode='login';authMsg='';render();
 }
@@ -824,6 +874,20 @@ var H={
   dl:function(d){
     if(d.dl==='leads')downloadCsv(expName('leads'),allLeadsRows(leadsInRange()));
     else downloadCsv(expName('activity'),dayRows());
+  },
+  docup:function(d){
+    var inp=document.getElementById('docfile'),fl=inp&&inp.files?[].slice.call(inp.files):[];
+    if(!fl.length){say('Choose a file first.',true);return render()}
+    act(function(){return uploadDocs(+d.docup,fl)},function(n){return n+(n===1?' document':' documents')+' uploaded.'});
+  },
+  docdl:function(d){
+    var x=docs.filter(function(y){return y.id===+d.docdl})[0];if(!x)return;
+    downloadDoc(x).catch(function(e){say(friendly(e),true);render()});
+  },
+  docrm:function(d){
+    var x=docs.filter(function(y){return y.id===+d.docrm})[0];if(!x)return;
+    if(!confirm('Delete '+x.name+'? This cannot be undone.'))return;
+    act(async function(){var pth=await rpc('admin_delete_document',{p_doc:x.id});try{await authFetch(CFG.url+'/storage/v1/object/booking-docs/'+String(pth).split('/').map(encodeURIComponent).join('/'),{method:'DELETE'})}catch(e){}},'Document deleted.');
   },
   rmemail:function(d){act(function(){return rpc('admin_remove_email',{p_email:d.rmemail})},'Email removed from the list.')}
 };
