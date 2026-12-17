@@ -155,10 +155,12 @@ var configured=true;
 var STATUS={new:'New',contacted:'Contacted',visit_booked:'Visit booked',visited:'Visited',negotiating:'Negotiating',booking:'Booking',rebooking:'Rebooking',closed_won:'Closed won',closed_lost:'Closed lost'};
 var SOURCE={website:'Website',whatsapp:'WhatsApp',phone:'Phone call',walk_in:'Walk-in',instagram:'Instagram',youtube:'YouTube',referral:'Referral',portal:'Portal',other:'Other'};
 var SRC_ORDER=['website','whatsapp','phone','walk_in','instagram','youtube','referral','portal','other'];
-var ROLEWORD={admin:'Admin',manager:'Manager',agent:'Agent'};
+var ROLEWORD={admin:'Admin',manager:'Manager',agent:'Agent',loan:'Loan manager'};
+var LSTAT={asking:'Asking the customer',documents:'Collecting documents',applied:'Applied to bank',sanctioned:'Sanctioned',disbursed:'Disbursed',rejected:'Rejected by bank',not_needed:'No loan needed'};
+var LPILL={asking:'new',documents:'contacted',applied:'negotiating',sanctioned:'closed_won',disbursed:'closed_won',rejected:'closed_lost',not_needed:'visited'};
 
 var S=null,me=null;
-var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],docs=[],expFrom='',expTo='',expSet=false;
+var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],docs=[],loans=[],loanFilter='all',expFrom='',expTo='',expSet=false;
 var view='boot',authMode='login',authMsg='',authErr=false;
 var tab='',filter='all',openLead=null,addOpen=false,editUser=null,draft={},flash='',flashErr=false,confirmRemove=null,busy=false,loadErr='';
 var keep={nm:'',em:''},repPeriod='week',repAgent='all',lastLoad=0;
@@ -225,7 +227,7 @@ async function fetchAll(){
   if(!noSnap){
     try{
       var n=await rpc('get_snapshot');
-      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log,n.lead_documents||[]];
+      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log,n.lead_documents||[],n.loan_cases||[]];
     }catch(e){if(e.status!==404&&!/get_snapshot|schema cache/i.test(e.message||''))throw e;noSnap=true}
   }
   var calls=[rpc('get_people'),q('leads','select=*&order=created_at.desc&limit=1000'),q('lead_agents'),q('lead_notes','select=*&order=created_at.asc&limit=5000'),
@@ -233,6 +235,7 @@ async function fetchAll(){
     q('follow_ups','select=*&order=due_at.asc&limit=2000'),q('site_visits','select=*&order=created_at.asc&limit=2000')];
   if(me.role==='admin'){calls.push(q('users','select=*&order=created_at.asc'));calls.push(q('allowed_emails','select=*&order=created_at.asc'));calls.push(q('access_requests','select=*&order=requested_at.asc'));calls.push(q('audit_log','select=*&order=created_at.desc&limit=5000'))}else{for(var z=0;z<4;z++)calls.push(Promise.resolve([]))}
   calls.push(q('lead_documents','select=*&order=created_at.asc&limit=3000').catch(function(){return []}));
+  calls.push(q('loan_cases','select=*').catch(function(){return []}));
   return Promise.all(calls);
 }
 async function reload(){
@@ -250,7 +253,8 @@ async function reload(){
   log=r[4].map(function(a){return{t:fmtT(a.created_at),lead:a.lead_id,user:a.user_id,action:a.action,by:a.by_user}});
   follow=r[7].map(function(f){return{id:f.id,lead:f.lead_id,agent:f.user_id,due:daysFromToday(f.due_at),note:f.note||'',done:f.done}});
   accounts=me.role==='admin'?r[9]:[];
-  docs=(r[13]||[]).map(function(d){return{id:d.id,lead:d.lead_id,name:d.file_name,size:d.size_bytes,by:d.uploaded_by,at:d.created_at,path:d.storage_path}});
+  docs=(r[13]||[]).map(function(d){return{id:d.id,lead:d.lead_id,name:d.file_name,size:d.size_bytes,by:d.uploaded_by,at:d.created_at,path:d.storage_path,kind:d.kind||'booking'}});
+  loans=(r[14]||[]).map(function(c){return{lead:c.lead_id,needs:c.needs_loan||'',bank:c.bank||'',amount:c.amount,status:c.status,note:c.note||'',by:c.updated_by,at:c.updated_at}});
   var selfp=users.filter(function(u){return u.id===me.id})[0];if(selfp)me.name=selfp.name;
   allowed=me.role==='admin'?r[10]:[];
   requests=me.role==='admin'?r[11]:[];
@@ -279,7 +283,8 @@ function myLeads(){return leads}  /* the database already returns only what this
 function inboxList(){return leads.filter(function(l){return me.role==='admin'?(!l.mgr&&!l.agents.length):(l.mgr===me.id&&!l.agents.length)})}
 function canEdit(l){return me.role==='admin'||(me.role==='manager'&&(l.mgr===me.id||l.agents.indexOf(me.id)>-1||l.agents.some(function(a){var u=U(a);return u&&u.mgr===me.id})))||(me.role==='agent'&&l.agents.indexOf(me.id)>-1)}
 function tabsFor(){
-  if(me.role==='admin')return [['inbox','Inbox'],['leads','All leads'],['booking','Booking'],['rebooking','Rebooking'],['visits','Visits'],['reports','Reports'],['team','Team'],['history','Assignment history'],['export','Download data']];
+  if(me.role==='admin')return [['inbox','Inbox'],['leads','All leads'],['booking','Booking'],['rebooking','Rebooking'],['loans','Loans'],['visits','Visits'],['reports','Reports'],['team','Team'],['history','Assignment history'],['export','Download data']];
+  if(me.role==='loan')return [['loans','Loans']];
   if(me.role==='manager')return [['inbox','Inbox'],['leads','Team leads'],['booking','Booking'],['rebooking','Rebooking'],['visits','Visits'],['reports','Reports'],['team','My agents']];
   return [['today','Today'],['leads','My leads'],['booking','My bookings'],['rebooking','My rebookings'],['visits','My visits'],['reports','My report']];
 }
@@ -447,7 +452,7 @@ function reqPanel(){
   if(!pend.length&&!rej.length)return h+'<div class="empty">No one has asked for access. When someone taps "Request access" in the app, they appear here.</div></div><div style="height:16px"></div>';
   if(pend.length){h+='<div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Reports to</th><th></th></tr></thead><tbody>';
     pend.forEach(function(r){var k=esc(r.email);
-      h+='<tr><td><b>'+esc(r.name||'')+'</b></td><td>'+k+'</td><td><select id="rr_'+k+'" aria-label="Role"><option value="agent">Agent</option><option value="manager">Manager</option><option value="admin">Admin</option></select></td>'+
+      h+='<tr><td><b>'+esc(r.name||'')+'</b></td><td>'+k+'</td><td><select id="rr_'+k+'" aria-label="Role"><option value="agent">Agent</option><option value="manager">Manager</option><option value="loan">Loan manager</option><option value="admin">Admin</option></select></td>'+
         '<td><select id="rm_'+k+'" aria-label="Reports to"><option value="">No manager</option>'+mgrs.map(function(u){return '<option value="'+u.id+'">'+esc(u.name)+'</option>'}).join('')+'</select></td>'+
         '<td><button class="btn primary small" data-approvereq="'+k+'">Approve</button> <button class="btn danger small" data-rejectreq="'+k+'">Reject</button></td></tr>'});
     h+='</tbody></table></div>'}
@@ -471,7 +476,7 @@ function teamAdmin(){
   h+='</tbody></table></div></div><div style="height:16px"></div>';
   var pending=allowed.filter(function(e){return !accounts.some(function(a){return a.email===e.email})});
   h+='<div class="panel"><h3>Approved emails</h3><p class="hint" style="padding:10px 14px 0;margin:0">Only these emails can create an account. You can also add an email yourself. Then tell the person to open the app, tap "Request access" and continue with the same email.</p>'+
-    '<div class="row" style="padding:14px"><input type="email" id="ae_email" placeholder="Email address" aria-label="Email address"><input type="text" id="ae_name" placeholder="Name" aria-label="Name"><select id="ae_role" aria-label="Role"><option value="agent">Agent</option><option value="manager">Manager</option><option value="admin">Admin</option></select>'+
+    '<div class="row" style="padding:14px"><input type="email" id="ae_email" placeholder="Email address" aria-label="Email address"><input type="text" id="ae_name" placeholder="Name" aria-label="Name"><select id="ae_role" aria-label="Role"><option value="agent">Agent</option><option value="manager">Manager</option><option value="loan">Loan manager</option><option value="admin">Admin</option></select>'+
     '<select id="ae_mgr" aria-label="Reports to"><option value="">No manager</option>'+mgrs.map(function(u){return '<option value="'+u.id+'">'+esc(u.name)+'</option>'}).join('')+'</select><button class="btn primary" data-addemail="1">Approve email</button></div>';
   if(!pending.length)h+='<div class="empty" style="padding-top:0">No emails waiting. Everyone approved has already created an account.</div>';
   else{h+='<div class="scroll"><table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Reports to</th><th>Status</th><th></th></tr></thead><tbody>';
@@ -488,7 +493,7 @@ function teamManager(){
 }
 /* ---------- booking documents (managers and admin upload, only admin downloads) ---------- */
 var DOC_OK={pdf:1,jpg:1,jpeg:1,png:1,doc:1,docx:1,xlsx:1},DOC_MAX=10*1024*1024;
-function docsOf(id){return docs.filter(function(d){return d.lead===id})}
+function docsOf(id,kind){return docs.filter(function(d){return d.lead===id&&(!kind||d.kind===kind)})}
 function atBooking(l){return l.status==='booking'||l.status==='rebooking'||activeB(l).length>0}
 function sizeTxt(n){n=+n||0;return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
 async function authFetch(url,o,retried){
@@ -498,7 +503,7 @@ async function authFetch(url,o,retried){
   return r;
 }
 function safeFile(n){return n.replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-').slice(-80)||'file'}
-async function uploadDocs(leadId,files){
+async function uploadDocs(leadId,files,kind){
   var done=0;
   for(var i=0;i<files.length;i++){
     var f=files[i],ext=(f.name.split('.').pop()||'').toLowerCase();
@@ -508,7 +513,7 @@ async function uploadDocs(leadId,files){
     var path=leadId+'/'+Date.now()+'-'+i+'-'+safeFile(f.name);
     var r=await authFetch(CFG.url+'/storage/v1/object/booking-docs/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{'Content-Type':f.type||'application/octet-stream','x-upsert':'false','cache-control':'3600'},body:f});
     if(!r.ok){var j=null;try{j=await r.json()}catch(e){}throw new Error(r.status===403||/row-level|policy|unauthor/i.test((j&&(j.message||j.error))||'')?'You are not allowed to upload here.':((j&&(j.message||j.error))||'Upload failed.'))}
-    await rpc('add_lead_document',{p_lead:leadId,p_name:f.name,p_path:path,p_size:f.size,p_type:f.type||'application/octet-stream'});
+    await rpc('add_lead_document',{p_lead:leadId,p_name:f.name,p_path:path,p_size:f.size,p_type:f.type||'application/octet-stream',p_kind:kind||null});
     done++;
   }
   return done;
@@ -519,19 +524,70 @@ async function downloadDoc(d){
   var b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=d.name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
 }
-function docsBox(l,ce){
+function docsBox(l,ce,kind){
+  kind=kind||'booking';var isLoan=kind==='loan';
   if(!atBooking(l))return '';
-  var list=docsOf(l.id),admin=me.role==='admin',canUp=(admin||me.role==='manager')&&ce;
-  var h='<h4>Booking documents</h4>';
+  var list=docsOf(l.id,kind),admin=me.role==='admin';
+  var canUp=isLoan?(admin||me.role==='loan'):((admin||me.role==='manager')&&ce);
+  var canDl=admin||(isLoan&&me.role==='loan');
+  var h='<h4>'+(isLoan?'Loan documents':'Booking documents')+'</h4>';
   if(!list.length)h+='<p class="hint">No documents uploaded yet.</p>';
   list.forEach(function(d){
     h+='<div class="note">'+esc(d.name)+'<small>'+sizeTxt(d.size)+' · '+esc(uname(d.by))+' · '+esc(fmtT(d.at))+'</small>'+
-      (admin?'<div class="row" style="margin-top:6px"><button class="btn small" data-docdl="'+d.id+'">Download</button><button class="btn danger small" data-docrm="'+d.id+'">Delete</button></div>':'')+'</div>';
+      (canDl?'<div class="row" style="margin-top:6px"><button class="btn small" data-docdl="'+d.id+'">Download</button>'+(admin?'<button class="btn danger small" data-docrm="'+d.id+'">Delete</button>':'')+'</div>':'')+'</div>';
   });
-  if(canUp)h+='<div class="row" style="margin-top:8px"><input type="file" id="docfile" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx" aria-label="Choose documents"><button class="btn primary small" data-docup="'+l.id+'">Upload</button></div><p class="hint">PDF, JPG, PNG, Word or Excel. Up to 10 MB each.</p>';
-  else if(me.role!=='admin')h+='<p class="hint">Managers upload the documents. Only the admin can download them.</p>';
-  if(canUp&&!admin)h+='<p class="hint">Only the admin can download these files.</p>';
+  if(canUp)h+='<div class="row" style="margin-top:8px"><input type="file" id="docfile'+(isLoan?'_loan':'')+'" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx" aria-label="Choose documents"><button class="btn primary small" data-docup="'+l.id+'" data-kind="'+kind+'">Upload</button></div><p class="hint">PDF, JPG, PNG, Word or Excel. Up to 10 MB each.'+(!canDl?' Only the admin can download these files.':'')+'</p>';
+  else if(!isLoan&&me.role!=='admin')h+='<p class="hint">Managers upload the documents. Only the admin can download them.</p>';
   return h;
+}
+/* ---------- loans (the loan manager works on customers whose booking is complete) ---------- */
+function LN(id){return loans.filter(function(c){return c.lead===id})[0]||null}
+function loanPill(c){var st=c?c.status:'asking';return '<span class="pill" data-s="'+LPILL[st]+'">'+(c?LSTAT[st]:'Not asked yet')+'</span>'}
+function loanNeeds(c){return !c||!c.needs?'<span class="sub">Not asked yet</span>':(c.needs==='yes'?'Yes':'No')}
+function bookedLeads(){return leads.filter(function(l){return activeB(l).length>0})}
+function lastB(l){var b=activeB(l);return b[b.length-1]||null}
+function loansBody(){
+  var all=bookedLeads();
+  var cnt={ask:0,need:0,san:0,dis:0,no:0};
+  all.forEach(function(l){var c=LN(l.id);if(!c||!c.needs)cnt.ask++;else if(c.needs==='no')cnt.no++;else if(c.status==='disbursed')cnt.dis++;else if(c.status==='sanctioned')cnt.san++;else if(c.status!=='rejected')cnt.need++});
+  var F=[['all','All ('+all.length+')'],['ask','Not asked yet ('+cnt.ask+')'],['need','Loan in progress ('+cnt.need+')'],['san','Sanctioned ('+cnt.san+')'],['dis','Disbursed ('+cnt.dis+')'],['no','No loan needed ('+cnt.no+')']];
+  var list=all.filter(function(l){var c=LN(l.id);
+    if(loanFilter==='ask')return !c||!c.needs;
+    if(loanFilter==='need')return c&&c.needs==='yes'&&c.status!=='disbursed'&&c.status!=='sanctioned'&&c.status!=='rejected';
+    if(loanFilter==='san')return c&&c.status==='sanctioned';
+    if(loanFilter==='dis')return c&&c.status==='disbursed';
+    if(loanFilter==='no')return c&&c.needs==='no';
+    return true});
+  var h='<div class="stats"><div class="stat"><b>'+cnt.ask+'</b><span>Not asked yet</span></div><div class="stat"><b>'+cnt.need+'</b><span>Loan in progress</span></div><div class="stat"><b>'+cnt.san+'</b><span>Sanctioned</span></div><div class="stat"><b>'+cnt.dis+'</b><span>Disbursed</span></div><div class="stat"><b>'+cnt.no+'</b><span>No loan needed</span></div></div>';
+  h+='<div class="row" style="margin-bottom:12px">'+F.map(function(f){return '<button class="btn small'+(loanFilter===f[0]?' primary':'')+'" data-loanfilter="'+f[0]+'">'+f[1]+'</button>'}).join('')+'</div>';
+  h+='<div class="panel"><h3>Customers with a completed booking</h3>';
+  if(!list.length)h+='<div class="empty">'+(all.length?'No customers in this group.':'No completed bookings yet. A customer appears here as soon as a booking is saved for them.')+'</div>';
+  else{h+='<div class="scroll"><table><thead><tr><th>Customer</th><th>Project</th><th>Booked on</th><th>Agreement value</th><th>Sale value</th><th>Loan needed</th><th>Bank</th><th>Loan amount</th><th>Loan status</th><th>Documents</th></tr></thead><tbody>';
+    list.forEach(function(l){var b=lastB(l),c=LN(l.id);
+      h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(b?b.prop:'')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+loanNeeds(c)+'</td><td>'+esc(c?c.bank:'')+'</td><td>'+(c&&c.amount!=null?inr(c.amount):'')+'</td><td>'+loanPill(c)+'</td><td>'+(docsOf(l.id,'loan').length||'<span class="sub">None</span>')+'</td></tr>'});
+    h+='</tbody></table></div>'}
+  return h+'</div>';
+}
+function loanForm(l){
+  var c=LN(l.id)||{needs:'',bank:'',amount:'',status:'asking',note:''};
+  return '<div class="panel" style="margin-top:14px"><h3>Loan details</h3><div class="form" style="padding:14px">'+
+    '<label for="ln_needs">Does the customer need a loan?</label><select id="ln_needs"><option value=""'+(c.needs===''?' selected':'')+'>Not asked yet</option><option value="yes"'+(c.needs==='yes'?' selected':'')+'>Yes</option><option value="no"'+(c.needs==='no'?' selected':'')+'>No</option></select>'+
+    '<label for="ln_bank">Bank</label><input type="text" id="ln_bank" value="'+esc(c.bank)+'" placeholder="For example HDFC">'+
+    '<label for="ln_amt">Loan amount ₹</label><input type="text" id="ln_amt" inputmode="numeric" value="'+(c.amount!=null&&c.amount!==''?c.amount:'')+'">'+
+    '<label for="ln_st">Loan status</label><select id="ln_st">'+Object.keys(LSTAT).map(function(k){return '<option value="'+k+'"'+(c.status===k?' selected':'')+'>'+LSTAT[k]+'</option>'}).join('')+'</select>'+
+    '<label for="ln_note">Note</label><textarea id="ln_note" rows="3" placeholder="What did the customer or bank say?">'+esc(c.note)+'</textarea>'+
+    '<div class="row" style="margin-top:12px"><button class="btn primary" data-saveloan="'+l.id+'">Save loan details</button></div></div></div>';
+}
+function loanDrawer(l){
+  var b=lastB(l);
+  var h='<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Customer loan details"><div class="row" style="justify-content:space-between"><h2>'+esc(l.name)+'</h2><button class="btn small" data-close="1">Close</button></div>'+
+    '<div class="hint">'+esc(l.phone)+'</div>'+
+    '<h4>Customer</h4><dl class="kv"><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Project</dt><dd>'+esc(b?b.prop:(l.project||'Not given'))+'</dd><dt>Booked on</dt><dd>'+(b?fmt(b.date):'')+'</dd><dt>Agreement value</dt><dd>'+(b?inr(b.agr):'')+'</dd><dt>Sale value</dt><dd>'+(b?inr(b.sale):'')+'</dd><dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))}).join(', '):'Not given')+'</dd></dl>';
+  h+=loanForm(l)+docsBox(l,false,'loan');
+  h+='<h4>Notes from the sales team</h4>';
+  if(!l.notes.length)h+='<p class="hint">No notes.</p>';
+  l.notes.forEach(function(n){h+='<div class="note">'+esc(n.text)+'<small>'+esc(uname(n.by))+' · '+esc(n.t)+'</small></div>'});
+  return h+'</aside>';
 }
 /* ---------- visits ---------- */
 var SLOT={morning:{t:'Morning',h:10},afternoon:{t:'Afternoon',h:14},evening:{t:'Evening',h:17}};
@@ -575,25 +631,88 @@ function visitsBody(){
   h+='<div class="panel"><h3>Finished visits</h3>'+visitRows(hist)+'</div>';
   return h;
 }
-/* ---------- download (Excel-ready CSV, admin only) ---------- */
-function csvCell(v){v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
-function downloadCsv(name,rows){
-  var txt='\ufeff'+rows.map(function(r){return r.map(csvCell).join(',')}).join('\r\n');
-  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+/* ---------- download (real Excel .xlsx files, admin only) ---------- */
+var CRC_T=null;
+function crc32(u8){if(!CRC_T){CRC_T=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRC_T[n]=c>>>0}}var c2=0xFFFFFFFF;for(var i=0;i<u8.length;i++)c2=CRC_T[(c2^u8[i])&255]^(c2>>>8);return (c2^0xFFFFFFFF)>>>0}
+function zipStore(files){
+  var enc=new TextEncoder(),parts=[],cen=[],off=0;
+  function u16(v){return [v&255,(v>>8)&255]}function u32(v){return [v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255]}
+  files.forEach(function(f){
+    var nm=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data);
+    var lh=[].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(data.length),u32(data.length),u16(nm.length),u16(0));
+    parts.push(new Uint8Array(lh),nm,data);
+    cen.push([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(data.length),u32(data.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off)),nm);
+    off+=lh.length+nm.length+data.length;
+  });
+  var cs=0,cparts=[];cen.forEach(function(x){var u=x instanceof Uint8Array?x:new Uint8Array(x);cparts.push(u);cs+=u.length});
+  var end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cs),u32(off),u16(0)));
+  return new Blob(parts.concat(cparts,[end]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xe(v){return String(v==null?'':v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function colName(i){var n='';i++;while(i>0){var m=(i-1)%26;n=String.fromCharCode(65+m)+n;i=Math.floor((i-1)/26)}return n}
+function sheetXml(sh){
+  var rows=sh.rows,nc=rows[0].length,x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>';
+  for(var c=0;c<nc;c++)x+='<col min="'+(c+1)+'" max="'+(c+1)+'" width="'+((sh.widths&&sh.widths[c])||16)+'" customWidth="1"/>';
+  x+='</cols><sheetData>';
+  rows.forEach(function(r,ri){
+    x+='<row r="'+(ri+1)+'"'+(ri===0?' ht="30" customHeight="1"':'')+'>';
+    r.forEach(function(v,ci){
+      var ref=colName(ci)+(ri+1);
+      if(v===''||v==null){x+='<c r="'+ref+'" s="'+(ri===0?1:2)+'"/>';return}
+      if(ri>0&&typeof v==='number')x+='<c r="'+ref+'" s="3"><v>'+v+'</v></c>';
+      else x+='<c r="'+ref+'" s="'+(ri===0?1:2)+'" t="inlineStr"><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';
+    });
+    x+='</row>';
+  });
+  x+='</sheetData><autoFilter ref="A1:'+colName(nc-1)+rows.length+'"/></worksheet>';
+  return x;
+}
+function xlsxBlob(sheets){
+  var H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',N='http://schemas.openxmlformats.org/',files=[];
+  files.push({name:'[Content_Types].xml',data:H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map(function(_,i){return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'}).join('')+'</Types>'});
+  files.push({name:'_rels/.rels',data:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+N+'officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'});
+  files.push({name:'xl/workbook.xml',data:H+'<workbook xmlns="'+N+'spreadsheetml/2006/main" xmlns:r="'+N+'officeDocument/2006/relationships"><sheets>'+sheets.map(function(sh,i){return '<sheet name="'+xe(sh.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'}).join('')+'</sheets></workbook>'});
+  files.push({name:'xl/_rels/workbook.xml.rels',data:H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map(function(_,i){return '<Relationship Id="rId'+(i+1)+'" Type="'+N+'officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'}).join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="'+N+'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'});
+  files.push({name:'xl/styles.xml',data:H+'<styleSheet xmlns="'+N+'spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2A44"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD9D9D9"/></left><right style="thin"><color rgb="FFD9D9D9"/></right><top style="thin"><color rgb="FFD9D9D9"/></top><bottom style="thin"><color rgb="FFD9D9D9"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'});
+  sheets.forEach(function(sh,i){files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:sheetXml(sh)})});
+  return zipStore(files);
+}
+function downloadXlsx(name,sheets){
+  var a=document.createElement('a');a.href=URL.createObjectURL(xlsxBlob(sheets));a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
 }
 function dayStr(ts){return iso(parseTs(ts))}
 function timeStr(ts){return parseTs(ts).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}
 function ddmmyyyy(ts){var x=dayStr(ts).split('-');return x[2]+'-'+x[1]+'-'+x[0]}
 function inRange(ts){var d=dayStr(ts);return (!expFrom||d>=expFrom)&&(!expTo||d<=expTo)}
 function leadsInRange(){return leads.filter(function(l){return inRange(l.created)})}
-function allLeadsRows(list){
-  var r=[['No','Date','Manager','Name','Email ID','Phone','Project','Feedback','Source','Looking for','Budget','Status','Booking or rebooking','Agreement value','Sale value']];
-  list.slice().sort(function(a,b){return String(a.created)<String(b.created)?-1:1}).forEach(function(l,i){
-    var b=activeB(l),bb=b[b.length-1];
-    r.push([i+1,ddmmyyyy(l.created),l.agents.map(uname).join(', ')||(l.mgr?uname(l.mgr):''),l.name,l.email,l.rawPhone||l.phone,l.project,l.notes.map(function(n){return n.text}).join(' | '),SOURCE[l.source],l.want==='Not given'?'':l.want,l.budget==='Not given'?'':l.budget,STATUS[l.status],bb?(bb.kind==='rebooking'?'Rebooking':'Booking')+': '+bb.prop:'',bb?bb.agr:'',bb?bb.sale:'']);
+function numOrBlank(v){return v==null||v===''?'':+v}
+function leadSheets(list){
+  list=list.slice().sort(function(a,b){return String(a.created)<String(b.created)?-1:1});
+  var ids={};list.forEach(function(l){ids[l.id]=1});
+  var L=[['No','Date added','Time added','Added by','Manager','Agents','Customer name','Email ID','Phone','Project','Source','Looking for','Budget','Status','All feedback and notes','Latest feedback','Site visit date','Site visit slot','Booking or rebooking','Booked property','Booking date','Agreement value','Sale value','Booking documents uploaded','Loan needed','Loan bank','Loan amount','Loan status','Loan note','Loan documents uploaded']];
+  list.forEach(function(l,i){
+    var bb=lastB(l),c=LN(l.id),v=l.visit,nts=l.notes.slice().sort(function(a,b){return String(a.at)<String(b.at)?-1:1});
+    L.push([i+1,ddmmyyyy(l.created),timeStr(l.created),uname(l.createdBy),l.mgr?uname(l.mgr):'',l.agents.map(uname).join(', '),l.name,l.email,String(l.rawPhone||l.phone||''),l.project,SOURCE[l.source],l.want==='Not given'?'':l.want,l.budget==='Not given'?'':l.budget,STATUS[l.status],
+      nts.map(function(n){return ddmmyyyy(n.at)+' '+timeStr(n.at)+' ('+uname(n.by)+'): '+n.text}).join('\n'),nts.length?nts[nts.length-1].text:'',
+      v?fmtD(v.date):'',v?v.slot:'',bb?(bb.kind==='rebooking'?'Rebooking':'Booking'):'',bb?bb.prop:'',bb?fmtD(iso(bb.date)):'',bb?numOrBlank(bb.agr):'',bb?numOrBlank(bb.sale):'',docsOf(l.id,'booking').length||'',
+      c&&c.needs?(c.needs==='yes'?'Yes':'No'):'',c?c.bank:'',c?numOrBlank(c.amount):'',c?LSTAT[c.status]:'',c?c.note:'',docsOf(l.id,'loan').length||'']);
   });
-  return r;
+  var N=[['Customer','Phone','Date','Time','Written by','Note / feedback']];
+  list.forEach(function(l){l.notes.slice().sort(function(a,b){return String(a.at)<String(b.at)?-1:1}).forEach(function(n){N.push([l.name,String(l.rawPhone||l.phone||''),ddmmyyyy(n.at),timeStr(n.at),uname(n.by),n.text])})});
+  var B=[['Customer','Phone','Type','Property','Booking date','Agreement value','Sale value','Status','Agents','Saved by','Saved on']];
+  list.forEach(function(l){l.bookings.forEach(function(b){B.push([l.name,String(l.rawPhone||l.phone||''),b.kind==='rebooking'?'Rebooking':'Booking',b.prop,fmtD(iso(b.date)),numOrBlank(b.agr),numOrBlank(b.sale),b.status==='active'?'Active':'Cancelled',l.agents.map(uname).join(', '),uname(b.by),b.created?ddmmyyyy(b.created):''])})});
+  var V=[['Customer','Phone','Project','Visit date','Slot','Agent','Status']];
+  visits.forEach(function(v){var l=LD(v.lead);if(!l||!ids[l.id])return;V.push([l.name,String(l.rawPhone||l.phone||''),v.prop,fmtD(v.date),v.slot.charAt(0).toUpperCase()+v.slot.slice(1),uname(v.agent),{booked:'Booked',done:'Visited',missed:'Missed',cancelled:'Cancelled'}[v.status]])});
+  var O=[['Customer','Phone','Project','Agreement value','Sale value','Loan needed','Bank','Loan amount','Loan status','Note','Updated by','Updated on','Loan documents']];
+  list.forEach(function(l){var c=LN(l.id),b=lastB(l);if(!b)return;O.push([l.name,String(l.rawPhone||l.phone||''),b.prop,numOrBlank(b.agr),numOrBlank(b.sale),c&&c.needs?(c.needs==='yes'?'Yes':'No'):'Not asked yet',c?c.bank:'',c?numOrBlank(c.amount):'',c?LSTAT[c.status]:'Not asked yet',c?c.note:'',c?uname(c.by):'',c?ddmmyyyy(c.at):'',docsOf(l.id,'loan').length||''])});
+  return [
+    {name:'Leads',rows:L,widths:[6,12,10,16,16,22,22,28,14,24,14,22,14,14,60,40,14,12,16,24,13,16,16,12,12,16,14,22,30,12]},
+    {name:'Notes',rows:N,widths:[22,14,12,10,18,70]},
+    {name:'Bookings',rows:B,widths:[22,14,12,26,14,16,16,12,24,18,12]},
+    {name:'Site visits',rows:V,widths:[22,14,26,14,12,18,12]},
+    {name:'Loans',rows:O,widths:[22,14,26,16,16,12,16,14,22,40,18,12,12]}
+  ];
 }
 function dayRows(){
   var ev=[];
@@ -607,18 +726,25 @@ function dayRows(){
       else if(a.action==='unassigned')what='Taken off: '+uname(a.detail);
       else if(a.action==='manager_set')what='Given to manager '+uname(a.detail);
       else if(a.action==='details')what='Project or email updated'+(a.detail?': '+a.detail:'');
+      else if(a.action==='document')what='Booking document uploaded: '+(a.detail||'');
+      else if(a.action==='loan document')what='Loan document uploaded: '+(a.detail||'');
+      else if(a.action==='loan'){var q=String(a.detail||'').split(' / ');what='Loan updated: needed '+({yes:'Yes',no:'No'}[q[0]]||'not asked yet')+', '+(LSTAT[q[1]]||q[1]||'')}
+      else if(a.action==='document_removed')what='Document deleted';
       else what=a.action;
     }else if(a.entity==='booking')what=(a.action==='rebooking'?'Rebooking':'Booking')+' saved';
+    else if(a.entity==='user')what='Person '+a.action+(a.detail?': '+String(a.detail).replace(/^(admin|manager|agent|loan)\b/,function(m){return ROLEWORD[m].toLowerCase()}):'');
+    else if(a.entity==='email')what='Email '+a.action+(a.detail?' as '+(ROLEWORD[a.detail]||a.detail).toLowerCase():'');
     else what=a.entity+' '+a.action+(a.detail?' ('+a.detail+')':'');
-    ev.push([a.created_at,l?l.name:(a.entity==='email'?a.entity_id:''),what,uname(a.user_id)]);
+    var u=U(a.user_id);
+    ev.push([a.created_at,l?l.name:(a.entity==='email'?a.entity_id:''),l?String(l.rawPhone||l.phone||''):'',l&&l.project?l.project:'',what,uname(a.user_id),u?ROLEWORD[u.role]:'']);
   });
-  leads.forEach(function(l){l.notes.forEach(function(n){if(inRange(n.at))ev.push([n.at,l.name,'Note: '+n.text,uname(n.by)])})});
+  leads.forEach(function(l){l.notes.forEach(function(n){if(inRange(n.at)){var u=U(n.by);ev.push([n.at,l.name,String(l.rawPhone||l.phone||''),l.project||'','Note: '+n.text,uname(n.by),u?ROLEWORD[u.role]:''])}})});
   ev.sort(function(x,y){return String(x[0])<String(y[0])?-1:1});
-  return [['Date','Time','Lead','What happened','Done by']].concat(ev.map(function(e){return [ddmmyyyy(e[0]),timeStr(e[0]),e[1],e[2],e[3]]}));
+  return [['Date','Time','Customer','Phone','Project','What happened','Done by','Their role']].concat(ev.map(function(e){return [ddmmyyyy(e[0]),timeStr(e[0]),e[1],e[2],e[3],e[4],e[5],e[6]]}));
 }
 function fmtD(d){if(!d)return '';var x=d.split('-');return x[2]+'-'+x[1]+'-'+x[0]}
 function expLabel(){return (!expFrom&&!expTo)?'all time':(expFrom===expTo?fmtD(expFrom):'from '+(fmtD(expFrom)||'the start')+' to '+(fmtD(expTo)||'today'))}
-function expName(kind){return 'Reja-'+kind+'-'+((!expFrom&&!expTo)?'all':(expFrom===expTo?expFrom:(expFrom||'start')+'-to-'+(expTo||iso(new Date()))))+'.csv'}
+function expName(kind){return 'Reja-'+kind+'-'+((!expFrom&&!expTo)?'all':(expFrom===expTo?expFrom:(expFrom||'start')+'-to-'+(expTo||iso(new Date()))))+'.xlsx'}
 function presetRange(k){
   var t=startOfDay(new Date()),mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));var a,b;
   if(k==='today'){a=b=t}
@@ -640,7 +766,7 @@ function exportBody(){
     '<p class="hint">Showing '+expLabel()+'. Weeks run Monday to Sunday.</p>'+
     '<h4 style="margin:18px 0 8px">2. Download</h4><div class="row"><button class="btn primary" data-dl="leads">Download leads added in these dates ('+nl+')</button>'+
     '<button class="btn" data-dl="day">Download activity in these dates ('+na+' updates)</button></div>'+
-    '<p class="hint">Leads: one row per lead added in those dates. Activity: who added leads, changed status, gave leads to agents, wrote notes and saved bookings.</p></div></div>';
+    '<p class="hint">Leads file: one row per lead with every detail (who added it, manager, agents, feedback, visit, booking, documents, loan), plus separate sheets for Notes, Bookings, Site visits and Loans. Activity file: who did what and when.</p></div></div>';
 }
 function body(){
   var h='';
@@ -666,6 +792,7 @@ function body(){
   else if(tab==='team'){h+=me.role==='admin'?teamAdmin():teamManager()}
   else if(tab==='export'){h+=exportBody()}
   else if(tab==='visits'){h+=visitsBody()}
+  else if(tab==='loans'){h+=loansBody()}
   else if(tab==='history'){
     h+='<div class="panel"><h3>Who was added to or taken off which lead</h3>';
     if(!log.length)h+='<div class="empty">Nothing yet.</div>';
@@ -686,6 +813,7 @@ function stats(){
 }
 function drawer(){
   var l=LD(openLead);if(!l)return '';
+  if(me.role==='loan')return loanDrawer(l);
   var ce=canEdit(l);
   var h='<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Lead details"><div class="row" style="justify-content:space-between"><h2>'+esc(l.name)+'</h2><button class="btn small" data-close="1">Close</button></div>'+
     '<div class="hint">'+esc(l.phone)+' · '+SOURCE[l.source]+' · added '+ago(l.ago).toLowerCase()+'</div>'+
@@ -708,7 +836,8 @@ function drawer(){
   if(!l.bookings.length)h+='<p class="hint">No booking yet.</p>';
   l.bookings.forEach(function(b){h+='<div class="note">'+(b.kind==='rebooking'?'Rebooking':'Booking')+': '+esc(b.prop)+' <span class="pill" data-s="'+(b.status==='active'?'closed_won':'closed_lost')+'">'+(b.status==='active'?'Active':'Cancelled')+'</span><small>Agreement '+inr(b.agr)+' · Sale '+inr(b.sale)+' · '+fmt(b.date)+'</small></div>'});
   if(l.visit)h+='<h4>Site visit</h4><p class="hint">Booked: '+fmt(localDate(l.visit.date))+', '+l.visit.slot+'</p>';
-  h+=docsBox(l,ce);
+  h+=docsBox(l,ce,'booking');
+  if(me.role==='admin'&&activeB(l).length){h+=loanForm(l)+docsBox(l,ce,'loan')}
   var hist=log.filter(function(e){return e.lead===l.id});
   h+='<h4>Who handled it</h4>';
   if(!hist.length)h+='<p class="hint">Still in the admin inbox.</p>';
@@ -750,7 +879,7 @@ function editForm(){
   var mgrs=users.filter(function(u){return u.role==='manager'&&u.active&&u.id!==a.id});
   return '<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Edit person"><div class="row" style="justify-content:space-between"><h2>Edit person</h2><button class="btn small" data-close="1">Close</button></div>'+
     '<p class="hint">'+esc(a.email)+'</p><div class="form"><label for="eu_name">Name</label><input type="text" id="eu_name" value="'+esc(a.name)+'">'+
-    '<p class="hint">Changing a role keeps this person\'s leads. Only removing someone sends their open leads back to the inbox.</p><label for="eu_role">Role</label><select id="eu_role"'+(a.id===me.id?' disabled':'')+'>'+['agent','manager','admin'].map(function(r){return '<option value="'+r+'"'+(a.role===r?' selected':'')+'>'+ROLEWORD[r]+'</option>'}).join('')+'</select>'+
+    '<p class="hint">Changing a role keeps this person\'s leads. Only removing someone sends their open leads back to the inbox.</p><label for="eu_role">Role</label><select id="eu_role"'+(a.id===me.id?' disabled':'')+'>'+['agent','manager','loan','admin'].map(function(r){return '<option value="'+r+'"'+(a.role===r?' selected':'')+'>'+ROLEWORD[r]+'</option>'}).join('')+'</select>'+
     '<label for="eu_mgr">Reports to (for agents)</label><select id="eu_mgr"'+(a.id===me.id?' disabled':'')+'><option value="">No manager</option>'+mgrs.map(function(u){return '<option value="'+u.id+'"'+(a.manager_id===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</select>'+
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-saveuser="'+a.id+'">Save</button></div></div></aside>';
 }
@@ -759,8 +888,8 @@ function render(){
   if(view==='boot'){root.innerHTML='<div class="auth"><div class="brand">Reja Realty<small>CRM</small></div><p class="hint">Loading…</p></div>';return}
   if(view==='login'||view==='reset'){root.innerHTML=authView();return}
   if(view==='blocked'){root.innerHTML='<div class="auth"><div class="brand">Reja Realty<small>CRM</small></div><h1>No access</h1><p class="hint">'+esc(authMsg||'Your account is not active. Ask your admin.')+'</p><button class="btn" data-logout="1">Sign out</button></div>';return}
-  h+='<div class="top"><div class="brand">Reja Realty<small>CRM</small></div><div class="who"><span>'+esc(me.name)+'</span><span class="role">'+me.role+'</span><button class="btn small" data-refresh="1">Refresh</button><button class="btn small" data-logout="1">Sign out</button></div></div>';
-  h+='<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="btn primary" data-addlead="1">+ Add lead</button></div>';
+  h+='<div class="top"><div class="brand">Reja Realty<small>CRM</small></div><div class="who"><span>'+esc(me.name)+'</span><span class="role">'+(ROLEWORD[me.role]||me.role).toLowerCase()+'</span><button class="btn small" data-refresh="1">Refresh</button><button class="btn small" data-logout="1">Sign out</button></div></div>';
+  if(me.role!=='loan')h+='<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="btn primary" data-addlead="1">+ Add lead</button></div>';
   if(loadErr)h+='<div class="msg err" role="status">'+esc(loadErr)+'</div>';
   if(flash)h+='<div class="msg'+(flashErr?' err':'')+'" role="status">'+esc(flash)+'</div>';
   h+=reportAlert()+stats();
@@ -783,7 +912,7 @@ async function enter(){
   render();
 }
 function signOut(){keep={nm:'',em:''};
-  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];docs=[];
+  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];docs=[];loans=[];
   if(t){fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{'apikey':CFG.key,'Authorization':'Bearer '+t}}).catch(function(){})}
   view='login';authMode='login';authMsg='';render();
 }
@@ -872,13 +1001,23 @@ var H={
   rejectreq:function(d){act(function(){return rpc('admin_decide_request',{p_email:d.rejectreq,p_approve:false,p_role:null,p_manager:null})},d.rejectreq+' was rejected.')},
   preset:function(d){var r=presetRange(d.preset);expFrom=r.from;expTo=r.to;expSet=true;render()},
   dl:function(d){
-    if(d.dl==='leads')downloadCsv(expName('leads'),allLeadsRows(leadsInRange()));
-    else downloadCsv(expName('activity'),dayRows());
+    if(d.dl==='leads')downloadXlsx(expName('leads'),leadSheets(leadsInRange()));
+    else downloadXlsx(expName('activity'),[{name:'Activity',rows:dayRows(),widths:[12,10,22,14,24,70,18,14]}]);
+  },
+  loanfilter:function(d){loanFilter=d.loanfilter;render()},
+  saveloan:function(d){
+    var id=+d.saveloan,amt=val('ln_amt').replace(/[^0-9]/g,''),needs=val('ln_needs'),bank=val('ln_bank').trim(),st=val('ln_st'),note=val('ln_note').trim();
+    var stNew=needs==='no'?'not_needed':(needs==='yes'&&(st==='asking'||st==='not_needed')?'documents':st);
+    act(function(){return rpc('set_loan_case',{p_lead:id,p_needs:needs||null,p_bank:bank||null,p_amount:amt?+amt:null,p_status:st||null,p_note:note||null})},'Loan details saved.',function(){
+      var c=LN(id);if(!c){c={lead:id};loans.push(c)}
+      c.needs=needs;c.bank=bank;c.amount=amt?+amt:null;c.status=stNew;c.note=note;c.by=me.id;c.at=new Date().toISOString();
+    });
   },
   docup:function(d){
-    var inp=document.getElementById('docfile'),fl=inp&&inp.files?[].slice.call(inp.files):[];
+    var kind=d.kind==='loan'?'loan':'booking';
+    var inp=document.getElementById(kind==='loan'?'docfile_loan':'docfile'),fl=inp&&inp.files?[].slice.call(inp.files):[];
     if(!fl.length){say('Choose a file first.',true);return render()}
-    act(function(){return uploadDocs(+d.docup,fl)},function(n){return n+(n===1?' document':' documents')+' uploaded.'});
+    act(function(){return uploadDocs(+d.docup,fl,kind)},function(n){return n+(n===1?' document':' documents')+' uploaded.'});
   },
   docdl:function(d){
     var x=docs.filter(function(y){return y.id===+d.docdl})[0];if(!x)return;
@@ -888,6 +1027,14 @@ var H={
     var x=docs.filter(function(y){return y.id===+d.docrm})[0];if(!x)return;
     if(!confirm('Delete '+x.name+'? This cannot be undone.'))return;
     act(async function(){var pth=await rpc('admin_delete_document',{p_doc:x.id});try{await authFetch(CFG.url+'/storage/v1/object/booking-docs/'+String(pth).split('/').map(encodeURIComponent).join('/'),{method:'DELETE'})}catch(e){}},'Document deleted.');
+  },
+  ics:function(d){var v=visits.filter(function(x){return x.id===+d.ics})[0];if(v)visitIcs(v)},
+  vstat:function(d){
+    var p=d.vstat.split('|'),v=visits.filter(function(x){return x.id===+p[0]})[0],l=v&&LD(v.lead);if(!v||!l)return;
+    act(async function(){
+      await http('PATCH','/rest/v1/site_visits?id=eq.'+(+p[0]),{status:p[1]},{prefer:'return=minimal'});
+      if(p[1]==='done'&&(l.status==='visit_booked'||l.status==='new'||l.status==='contacted'))await rpc('set_lead_status',{p_lead:l.id,p_status:'visited'});
+    },p[1]==='done'?'Marked as visited.':p[1]==='missed'?'Marked as missed.':'Visit cancelled.');
   },
   rmemail:function(d){act(function(){return rpc('admin_remove_email',{p_email:d.rmemail})},'Email removed from the list.')}
 };
