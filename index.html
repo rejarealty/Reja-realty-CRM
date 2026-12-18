@@ -108,6 +108,7 @@ select,input[type=text],input[type=date],textarea{background:var(--surface);bord
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .toasts{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;flex-direction:column;gap:10px;max-width:min(380px,calc(100vw - 28px))}
 .toast{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);animation:toastin .25s ease-out}
+.toast.alarm{border-left-color:#d98a00;background:var(--warn-bg)}
 .toast b{display:block;font-size:16px;margin-bottom:2px}.toast span{display:block;color:var(--muted);font-size:15px;margin-bottom:8px}
 @keyframes toastin{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
@@ -286,7 +287,7 @@ function friendly(e){
 /* ---------- visibility, tabs ---------- */
 function myLeads(){return leads}  /* the database already returns only what this person may see */
 function inboxList(){return leads.filter(function(l){return me.role==='admin'?(!l.mgr&&!l.agents.length):(l.mgr===me.id&&!l.agents.length)})}
-function canEdit(l){return me.role==='admin'||(me.role==='manager'&&(l.mgr===me.id||l.agents.indexOf(me.id)>-1||l.agents.some(function(a){var u=U(a);return u&&u.mgr===me.id})))||(me.role==='agent'&&l.agents.indexOf(me.id)>-1)}
+function canEdit(l){return me.role==='admin'||(me.role==='manager'&&(l.mgr===me.id||l.agents.indexOf(me.id)>-1||l.agents.some(function(a){var u=U(a);return u&&u.mgr===me.id})))||((me.role==='agent'||me.role==='loan')&&l.agents.indexOf(me.id)>-1)}
 function tabsFor(){
   if(me.role==='admin')return [['inbox','Inbox'],['leads','All leads'],['booking','Booking'],['rebooking','Rebooking'],['loans','Loans'],['visits','Visits'],['reports','Reports'],['team','Team'],['history','Assignment history'],['export','Download data']];
   if(me.role==='loan')return [['loans','Loans'],['leads','All leads'],['booking','Booking'],['rebooking','Rebooking'],['visits','Visits']];
@@ -372,7 +373,7 @@ function leadTable(list){
 function inboxTable(list){
   if(!list.length)return '<div class="empty">Inbox is empty. New leads will appear here.</div>';
   var admin=me.role==='admin';
-  var ags=admin?users.filter(function(u){return u.role==='agent'&&u.active}):agentsOf(me.id);
+  var ags=admin?users.filter(function(u){return (u.role==='agent'||u.role==='loan')&&u.active}):agentsOf(me.id);
   var mgrs=admin?users.filter(function(u){return u.role==='manager'&&u.active}):[];
   if(!ags.length&&!mgrs.length){
     var h0='<p class="hint" style="padding:10px 14px 0;margin:0"><b>'+(admin?'No managers or agents have joined yet. Approve their emails under Team. Until then, leads wait here.':'You have no agents yet, so these leads are yours to work. Tap a lead to open it. Ask the admin to add agents if you want to share leads.')+'</b></p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th></tr></thead><tbody>';
@@ -382,7 +383,7 @@ function inboxTable(list){
   var h='<p class="hint" style="padding:10px 14px 0;margin:0">'+(admin?'Tick a manager, one or more agents, or both. A manager can work the lead himself or give it to his own agents.':'Tick one or more of your agents.')+'</p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th><th>Give to</th></tr></thead><tbody>';
   list.forEach(function(l){
     var boxes=mgrs.map(function(u){return '<label class="chk"><input type="checkbox" data-mg="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+' <span class="sub" style="display:inline">(manager)</span></label>'}).join('')+
-      ags.map(function(u){return '<label class="chk"><input type="checkbox" data-ag="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+'</label>'}).join('');
+      ags.map(function(u){return '<label class="chk"><input type="checkbox" data-ag="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+(u.role==='loan'?' <span class="sub" style="display:inline">(loan manager)</span>':'')+'</label>'}).join('');
     h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+(l.createdBy?'<span class="sub">Added by '+esc(uname(l.createdBy))+'</span>':'')+'</td><td>'+ago(l.ago)+'</td>'+
       '<td><div class="chks">'+boxes+'</div><div class="assign"><button class="btn primary small" data-assign="'+l.id+'">Assign</button></div></td></tr>';
   });
@@ -597,13 +598,27 @@ function loanDrawer(l){
   l.notes.forEach(function(n){h+='<div class="note">'+esc(n.text)+'<small>'+esc(uname(n.by))+' · '+esc(n.t)+'</small></div>'});
   return h+'</aside>';
 }
-/* ---------- alerts (pop-ups when a lead is given to you) ---------- */
-var seenAlerts={},alertTimer=null,alertBusy=false;
+/* ---------- alerts: pop-ups for new leads and a ringing alarm for site visits ---------- */
+var seenAlerts={},alertTimer=null,visitTimer=null,alertBusy=false,alertWarned=false,AC=null,ringers={},snooze={};
+function audioCtx(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}return AC}
+['click','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,audioCtx,{passive:true})});
+function tone(f,at,d){try{var c=audioCtx();if(!c)return;var o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;o.connect(g);g.connect(c.destination);var t=c.currentTime+at;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.25,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.start(t);o.stop(t+d+0.05)}catch(e){}}
+function beep(){tone(880,0,0.18);tone(1175,0.22,0.18);tone(880,0.44,0.18)}
+function alarmBurst(){for(var i=0;i<4;i++){tone(1047,i*0.32,0.14);tone(1319,i*0.32+0.15,0.14)}try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}catch(e){}}
+function startRing(key){stopRing(key);var n=0;alarmBurst();ringers[key]=setInterval(function(){if(++n>12){stopRing(key);return}alarmBurst()},4000)}
+function stopRing(key){if(ringers[key]){clearInterval(ringers[key]);delete ringers[key]}}
 function alertBtn(){
   try{if('Notification' in window&&Notification.permission==='default')return '<button class="btn small" data-alerts="1">Turn on alerts</button>'}catch(e){}
   return '';
 }
-function beep(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=0.08;o.start();setTimeout(function(){o.stop();c.close()},180)}catch(e){}}
+function sysNotify(title,body,tag){
+  try{
+    if(!('Notification' in window)||Notification.permission!=='granted'||document.visibilityState==='visible')return;
+    var o={body:body||'',tag:tag,renotify:true,requireInteraction:true,vibrate:[300,150,300]};
+    if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.showNotification)r.showNotification(title,o);else new Notification(title,o)}).catch(function(){})}
+    else new Notification(title,o);
+  }catch(e){}
+}
 function toastBox(){var t=document.getElementById('toasts');if(!t){t=document.createElement('div');t.id='toasts';t.className='toasts';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t)}return t}
 function showToast(n){
   var el=document.createElement('div');el.className='toast';el.setAttribute('data-nid',n.id);
@@ -612,21 +627,50 @@ function showToast(n){
 }
 function closeToast(id){var el=document.querySelector('.toast[data-nid="'+id+'"]');if(el)el.remove();rpc('mark_notifications_read',{p_ids:[+id]}).catch(function(){});updateTitle()}
 function updateTitle(){var n=document.querySelectorAll('.toast').length;document.title=(n?'('+n+') ':'')+'Reja Realty CRM'}
+function infoToast(txt){var el=document.createElement('div');el.className='toast';el.innerHTML='<span style="margin:0 0 8px">'+esc(txt)+'</span><div class="row"><button class="btn small" data-toastinfo="1">OK</button></div>';toastBox().appendChild(el)}
 async function pollAlerts(){
   if(alertBusy||!S||view!=='app')return;alertBusy=true;
   try{
     var list=await rpc('get_notifications',{}),fresh=(list||[]).filter(function(n){return !seenAlerts[n.id]});
     if(fresh.length){
       fresh.forEach(function(n){seenAlerts[n.id]=1});
-      fresh.slice(-5).forEach(showToast);beep();updateTitle();
-      try{if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible'){var f=fresh[fresh.length-1];new Notification(f.title,{body:f.body||'',tag:'reja-'+f.id})}}catch(e){}
+      fresh.slice(-5).forEach(showToast);audioCtx();beep();try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}updateTitle();
+      var f=fresh[fresh.length-1];sysNotify(f.title,f.body,'reja-'+f.id);
       if(!busy&&!addOpen&&!editUser&&!openLead){try{await reload();loadErr='';render()}catch(e){}}
     }
-  }catch(e){}
+  }catch(e){
+    if(!alertWarned&&/could not find|does not exist|404|PGRST202/i.test(String(e&&e.message||e))){alertWarned=true;infoToast('Alerts are not switched on in the database yet. Ask the admin to run the latest database update.')}
+  }
   alertBusy=false;
 }
-function startAlerts(){stopAlerts();seenAlerts={};pollAlerts();alertTimer=setInterval(pollAlerts,12000)}
-function stopAlerts(){if(alertTimer)clearInterval(alertTimer);alertTimer=null;var t=document.getElementById('toasts');if(t)t.remove();document.title='Reja Realty CRM'}
+/* visit alarm: rings 1 hour before the visit slot, and again at 8 AM on the day (while the app is open) */
+function firedMap(){try{var o=JSON.parse(localStorage.getItem('rr_vfired')||'{}'),t=iso(new Date()),r={};for(var k in o)if(o[k]===t)r[k]=t;return r}catch(e){return {}}}
+function markFired(k){try{var o=firedMap();o[k]=iso(new Date());localStorage.setItem('rr_vfired',JSON.stringify(o))}catch(e){memFired[k]=1}}
+var memFired={};
+function wasFired(k){return !!(firedMap()[k]||memFired[k])}
+function showAlarm(key,title,body,leadId){
+  if(document.querySelector('.toast[data-akey="'+key+'"]'))return;
+  var el=document.createElement('div');el.className='toast alarm';el.setAttribute('data-akey',key);
+  el.innerHTML='<b>⏰ '+esc(title)+'</b><span>'+esc(body)+'</span><div class="row"><button class="btn primary small" data-alarmopen="'+key+'" data-lead="'+leadId+'">Open lead</button><button class="btn small" data-alarmsnooze="'+key+'">Snooze 10 min</button><button class="btn small" data-alarmclose="'+key+'">Dismiss</button></div>';
+  toastBox().appendChild(el);startRing(key);updateTitle();sysNotify('⏰ '+title,body,'visit-'+key);
+}
+function closeAlarm(key){stopRing(key);var el=document.querySelector('.toast[data-akey="'+key+'"]');if(el)el.remove();updateTitle()}
+function checkVisits(){
+  if(!me||view!=='app')return;
+  var now=new Date(),t=now.getTime(),today=iso(now);
+  visits.forEach(function(v){
+    if(v.status!=='booked'||String(v.date).slice(0,10)!==today)return;
+    var l=LD(v.lead);if(!l)return;
+    if(!(v.agent===me.id||(me.role!=='admin'&&canEdit(l))))return;
+    var p=today.split('-'),start=new Date(+p[0],+p[1]-1,+p[2],SLOT[v.slot].h,0).getTime(),mins=Math.round((start-t)/60000);
+    var who=l.name+' · '+l.phone+(v.prop?' · '+v.prop:''),key='v'+v.id;
+    if(snooze[key]){if(t>=snooze[key]){delete snooze[key];showAlarm(key+'s','Site visit reminder',who+' · '+SLOT[v.slot].t.toLowerCase(),l.id)}return}
+    if(mins<=60&&mins>-45&&!wasFired(key+'h')){markFired(key+'h');markFired(key+'m');showAlarm(key+'h',mins>1?'Site visit in '+mins+' minutes':'Site visit time now',who,l.id)}
+    else if(mins>60&&now.getHours()>=8&&!wasFired(key+'m')){markFired(key+'m');showAlarm(key+'m','Site visit today ('+SLOT[v.slot].t.toLowerCase()+')',who,l.id)}
+  });
+}
+function startAlerts(){stopAlerts();seenAlerts={};pollAlerts();checkVisits();alertTimer=setInterval(pollAlerts,8000);visitTimer=setInterval(checkVisits,20000)}
+function stopAlerts(){if(alertTimer)clearInterval(alertTimer);if(visitTimer)clearInterval(visitTimer);alertTimer=visitTimer=null;Object.keys(ringers).forEach(stopRing);snooze={};var t=document.getElementById('toasts');if(t)t.remove();document.title='Reja Realty CRM'}
 /* ---------- visits ---------- */
 var SLOT={morning:{t:'Morning',h:10},afternoon:{t:'Afternoon',h:14},evening:{t:'Evening',h:17}};
 function pad2(n){return (n<10?'0':'')+n}
@@ -768,13 +812,14 @@ function dayRows(){
       else if(a.action==='loan document')what='Loan document uploaded: '+(a.detail||'');
       else if(a.action==='loan'){var q=String(a.detail||'').split(' / ');what='Loan updated: needed '+({yes:'Yes',no:'No'}[q[0]]||'not asked yet')+', '+(LSTAT[q[1]]||q[1]||'')}
       else if(a.action==='document_removed')what='Document deleted';
+      else if(a.action==='deleted')what='Lead deleted ('+(a.detail||'')+')';
       else what=a.action;
     }else if(a.entity==='booking')what=(a.action==='rebooking'?'Rebooking':'Booking')+' saved';
     else if(a.entity==='user')what='Person '+a.action+(a.detail?': '+String(a.detail).replace(/^(admin|manager|agent|loan)\b/,function(m){return ROLEWORD[m].toLowerCase()}):'');
     else if(a.entity==='email')what='Email '+a.action+(a.detail?' as '+(ROLEWORD[a.detail]||a.detail).toLowerCase():'');
     else what=a.entity+' '+a.action+(a.detail?' ('+a.detail+')':'');
     var u=U(a.user_id);
-    ev.push([a.created_at,l?l.name:(a.entity==='email'?a.entity_id:''),l?String(l.rawPhone||l.phone||''):'',l&&l.project?l.project:'',what,uname(a.user_id),u?ROLEWORD[u.role]:'']);
+    ev.push([a.created_at,l?l.name:(a.entity==='email'?a.entity_id:(a.action==='deleted'?String(a.detail||''):'')),l?String(l.rawPhone||l.phone||''):'',l&&l.project?l.project:'',what,uname(a.user_id),u?ROLEWORD[u.role]:'']);
   });
   leads.forEach(function(l){l.notes.forEach(function(n){if(inRange(n.at)){var u=U(n.by);ev.push([n.at,l.name,String(l.rawPhone||l.phone||''),l.project||'','Note: '+n.text,uname(n.by),u?ROLEWORD[u.role]:''])}})});
   ev.sort(function(x,y){return String(x[0])<String(y[0])?-1:1});
@@ -852,17 +897,17 @@ function stats(){
 }
 function drawer(){
   var l=LD(openLead);if(!l)return '';
-  if(me.role==='loan')return loanDrawer(l);
   var ce=canEdit(l);
+  if(me.role==='loan'&&!ce)return loanDrawer(l);
   var h='<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Lead details"><div class="row" style="justify-content:space-between"><h2>'+esc(l.name)+'</h2><button class="btn small" data-close="1">Close</button></div>'+
     '<div class="hint">'+esc(l.phone)+' · '+SOURCE[l.source]+' · added '+ago(l.ago).toLowerCase()+'</div>'+
     '<h4>Details</h4><dl class="kv"><dt>Project</dt><dd>'+(l.project?esc(l.project):'Not given')+'</dd><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd><dt>Status</dt><dd>'+pill(l.status)+'</dd>'+
     '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given yet')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))+(me.role!=='agent'&&ce?' <button class="btn small" data-unassign="'+l.id+'|'+a+'" aria-label="Take '+esc(uname(a))+' off this lead">Remove</button>':'')}).join('<br>'):'Not given yet')+'</dd></dl>';
   if(me.role==='admin'){
-    var amgr=users.filter(function(u){return u.role==='manager'&&u.active}),aag=users.filter(function(u){return u.role==='agent'&&u.active});
+    var amgr=users.filter(function(u){return u.role==='manager'&&u.active}),aag=users.filter(function(u){return (u.role==='agent'||u.role==='loan')&&u.active});
     h+='<h4>Change who has this lead</h4><div class="form"><p class="hint" style="margin:0 0 6px">Use this if the lead went to the wrong person. Pick the right manager and agents, then save. Leave everything empty to send it back to your inbox.</p>'+
       '<label for="rg_mgr">Manager</label><select id="rg_mgr"><option value="">No manager</option>'+amgr.map(function(u){return '<option value="'+u.id+'"'+(l.mgr===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</select>'+
-      '<label>Agents</label><div class="chks">'+(aag.length?aag.map(function(u){return '<label class="chk"><input type="checkbox" data-rg="1" value="'+u.id+'"'+(l.agents.indexOf(u.id)>-1?' checked':'')+'> '+esc(u.name)+'</label>'}).join(''):'<span class="hint">No agents yet.</span>')+'</div>'+
+      '<label>Agents</label><div class="chks">'+(aag.length?aag.map(function(u){return '<label class="chk"><input type="checkbox" data-rg="1" value="'+u.id+'"'+(l.agents.indexOf(u.id)>-1?' checked':'')+'> '+esc(u.name)+(u.role==='loan'?' (loan manager)':'')+'</label>'}).join(''):'<span class="hint">No agents yet.</span>')+'</div>'+
       '<div class="row" style="margin-top:10px"><button class="btn primary small" data-reassign="'+l.id+'">Save assignment</button></div></div>';
   }else if(me.role!=='agent'&&ce){
     var pool=(me.role==='admin'?users.filter(function(u){return u.role==='agent'&&u.active}):agentsOf(me.id)).filter(function(u){return l.agents.indexOf(u.id)<0});
@@ -875,8 +920,8 @@ function drawer(){
   if(!l.bookings.length)h+='<p class="hint">No booking yet.</p>';
   l.bookings.forEach(function(b){h+='<div class="note">'+(b.kind==='rebooking'?'Rebooking':'Booking')+': '+esc(b.prop)+' <span class="pill" data-s="'+(b.status==='active'?'closed_won':'closed_lost')+'">'+(b.status==='active'?'Active':'Cancelled')+'</span><small>Agreement '+inr(b.agr)+' · Sale '+inr(b.sale)+' · '+fmt(b.date)+'</small></div>'});
   if(l.visit)h+='<h4>Site visit</h4><p class="hint">Booked: '+fmt(localDate(l.visit.date))+', '+l.visit.slot+'</p>';
-  h+=docsBox(l,ce,'booking');
-  if(me.role==='admin'&&activeB(l).length){h+=loanForm(l)+docsBox(l,ce,'loan')}
+  if(me.role!=='loan')h+=docsBox(l,ce,'booking');
+  if((me.role==='admin'||me.role==='loan')&&activeB(l).length){h+=loanForm(l)+docsBox(l,ce,'loan')}
   var hist=log.filter(function(e){return e.lead===l.id});
   h+='<h4>Who handled it</h4>';
   if(!hist.length)h+='<p class="hint">Still in the admin inbox.</p>';
@@ -896,7 +941,7 @@ function drawer(){
     '<input type="text" id="bp" placeholder="Property or project" value="" aria-label="Property"><input type="date" id="bd" aria-label="Booking date" value="'+iso(new Date())+'"></div>'+
     '<div class="row" style="margin-top:6px"><input type="text" id="ba" placeholder="Agreement value ₹" inputmode="numeric" aria-label="Agreement value"><input type="text" id="bs" placeholder="Sale value ₹" inputmode="numeric" aria-label="Sale value"></div>'+
     '<p class="hint">A rebooking cancels the booking it replaces. Once the lead is at Booking, managers upload the customer\'s documents in the Booking documents box above.</p>'+
-    '<div class="row" style="margin-top:12px"><button class="btn primary" data-submitlead="'+l.id+'">Submit</button></div></div></div></aside>';
+    '<div class="row" style="margin-top:12px"><button class="btn primary" data-submitlead="'+l.id+'">Submit</button></div></div></div>'+(me.role==='admin'?'<div class="panel" style="margin-top:18px"><h3>Delete this lead</h3><div style="padding:14px"><p class="hint" style="margin:0 0 10px">Removes this lead for good, with its notes, visits, bookings, loan details and documents. Download your data first if you may need it.</p><button class="btn danger" data-dellead="'+l.id+'">Delete lead</button></div></div>':'')+'</aside>';
   return h;
 }
 function addForm(){
@@ -928,7 +973,7 @@ function render(){
   if(view==='login'||view==='reset'){root.innerHTML=authView();return}
   if(view==='blocked'){root.innerHTML='<div class="auth"><div class="brand">Reja Realty<small>CRM</small></div><h1>No access</h1><p class="hint">'+esc(authMsg||'Your account is not active. Ask your admin.')+'</p><button class="btn" data-logout="1">Sign out</button></div>';return}
   h+='<div class="top"><div class="brand">Reja Realty<small>CRM</small></div><div class="who"><span>'+esc(me.name)+'</span><span class="role">'+(ROLEWORD[me.role]||me.role).toLowerCase()+'</span>'+alertBtn()+'<button class="btn small" data-refresh="1">Refresh</button><button class="btn small" data-logout="1">Sign out</button></div></div>';
-  if(me.role!=='loan')h+='<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="btn primary" data-addlead="1">+ Add lead</button></div>';
+  h+='<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="btn primary" data-addlead="1">+ Add lead</button></div>';
   if(loadErr)h+='<div class="msg err" role="status">'+esc(loadErr)+'</div>';
   if(flash)h+='<div class="msg'+(flashErr?' err':'')+'" role="status">'+esc(flash)+'</div>';
   h+=reportAlert()+stats();
@@ -1043,9 +1088,21 @@ var H={
     if(d.dl==='leads')downloadXlsx(expName('leads'),leadSheets(leadsInRange()));
     else downloadXlsx(expName('activity'),[{name:'Activity',rows:dayRows(),widths:[12,10,22,14,24,70,18,14]}]);
   },
+  dellead:function(d){
+    var id=+d.dellead,l=LD(id);if(!l)return;
+    if(!confirm('Delete '+l.name+' ('+l.phone+') for good?\n\nThis removes the lead with all its notes, visits, bookings, loan details and documents. It cannot be undone.'))return;
+    act(async function(){
+      var paths=await rpc('admin_delete_lead',{p_lead:id});
+      for(var i=0;i<(paths||[]).length;i++){try{await authFetch(CFG.url+'/storage/v1/object/booking-docs/'+String(paths[i]).split('/').map(encodeURIComponent).join('/'),{method:'DELETE'})}catch(e){}}
+    },'Lead deleted.',function(){leads=leads.filter(function(x){return x.id!==id});openLead=null});
+  },
   loanfilter:function(d){loanFilter=d.loanfilter;render()},
   alerts:function(){try{Notification.requestPermission().then(function(){render()})}catch(e){}},
   toastclose:function(d){closeToast(d.toastclose)},
+  toastinfo:function(d,el){var t=el.closest('.toast');if(t)t.remove()},
+  alarmclose:function(d){closeAlarm(d.alarmclose)},
+  alarmsnooze:function(d){var k=d.alarmsnooze;closeAlarm(k);snooze[k.replace(/[hms]$/,'')]=Date.now()+600000},
+  alarmopen:function(d){var lid=+d.lead;closeAlarm(d.alarmopen);if(LD(lid)){openLead=lid;flash='';render()}},
   toastopen:function(d){var id=d.toastopen,lid=+d.lead;closeToast(id);if(LD(lid)){tab=tabsFor().some(function(t){return t[0]==='leads'})?'leads':tab;openLead=lid;flash='';render()}else{reload().then(function(){openLead=lid;render()})}},
   saveloan:function(d){
     var id=+d.saveloan,amt=val('ln_amt').replace(/[^0-9]/g,''),needs=val('ln_needs'),bank=val('ln_bank').trim(),st=val('ln_st'),note=val('ln_note').trim();
@@ -1098,6 +1155,7 @@ document.addEventListener('submit',function(e){
 document.addEventListener('change',function(e){var i=e.target.id;if(i==='flt'){filter=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_from'){expFrom=e.target.value;expSet=true;if(expTo&&expFrom>expTo)expTo=expFrom;render()}else if(i==='exp_to'){expTo=e.target.value;expSet=true;if(expFrom&&expTo<expFrom)expFrom=expTo;render()}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&(openLead||addOpen||editUser)){openLead=null;addOpen=false;editUser=null;render()}});
 document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&view==='app'){pollAlerts();checkVisits()}
   if(document.visibilityState==='visible'&&view==='app'&&!busy&&!addOpen&&!editUser&&Date.now()-lastLoad>60000){reload().then(function(){loadErr='';render()}).catch(function(e){loadErr='Could not refresh: '+e.message;render()})}
 });
 render();
