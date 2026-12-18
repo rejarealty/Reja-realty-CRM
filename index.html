@@ -106,6 +106,11 @@ select,input[type=text],input[type=date],textarea{background:var(--surface);bord
 .note{border-left:3px solid var(--line);padding:2px 10px;margin:6px 0;font-size:15px}
 .note small{color:var(--muted);display:block}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toasts{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;flex-direction:column;gap:10px;max-width:min(380px,calc(100vw - 28px))}
+.toast{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);animation:toastin .25s ease-out}
+.toast b{display:block;font-size:16px;margin-bottom:2px}.toast span{display:block;color:var(--muted);font-size:15px;margin-bottom:8px}
+@keyframes toastin{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
 .msg{background:var(--good-bg);color:var(--good);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:15px}
 .err{background:var(--bad-bg);color:var(--bad)}
 .hint{color:var(--muted);font-size:14px}
@@ -284,7 +289,7 @@ function inboxList(){return leads.filter(function(l){return me.role==='admin'?(!
 function canEdit(l){return me.role==='admin'||(me.role==='manager'&&(l.mgr===me.id||l.agents.indexOf(me.id)>-1||l.agents.some(function(a){var u=U(a);return u&&u.mgr===me.id})))||(me.role==='agent'&&l.agents.indexOf(me.id)>-1)}
 function tabsFor(){
   if(me.role==='admin')return [['inbox','Inbox'],['leads','All leads'],['booking','Booking'],['rebooking','Rebooking'],['loans','Loans'],['visits','Visits'],['reports','Reports'],['team','Team'],['history','Assignment history'],['export','Download data']];
-  if(me.role==='loan')return [['loans','Loans']];
+  if(me.role==='loan')return [['loans','Loans'],['leads','All leads'],['booking','Booking'],['rebooking','Rebooking'],['visits','Visits']];
   if(me.role==='manager')return [['inbox','Inbox'],['leads','Team leads'],['booking','Booking'],['rebooking','Rebooking'],['visits','Visits'],['reports','Reports'],['team','My agents']];
   return [['today','Today'],['leads','My leads'],['booking','My bookings'],['rebooking','My rebookings'],['visits','My visits'],['reports','My report']];
 }
@@ -534,9 +539,9 @@ function docsBox(l,ce,kind){
   if(!list.length)h+='<p class="hint">No documents uploaded yet.</p>';
   list.forEach(function(d){
     h+='<div class="note">'+esc(d.name)+'<small>'+sizeTxt(d.size)+' · '+esc(uname(d.by))+' · '+esc(fmtT(d.at))+'</small>'+
-      (canDl?'<div class="row" style="margin-top:6px"><button class="btn small" data-docdl="'+d.id+'">Download</button>'+(admin?'<button class="btn danger small" data-docrm="'+d.id+'">Delete</button>':'')+'</div>':'')+'</div>';
+      (canDl?'<div class="row" style="margin-top:6px"><button class="btn small" data-docdl="'+d.id+'">Download</button>'+((admin||isLoan&&me.role==='loan')?'<button class="btn danger small" data-docrm="'+d.id+'">Delete</button>':'')+'</div>':'')+'</div>';
   });
-  if(canUp)h+='<div class="row" style="margin-top:8px"><input type="file" id="docfile'+(isLoan?'_loan':'')+'" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx" aria-label="Choose documents"><button class="btn primary small" data-docup="'+l.id+'" data-kind="'+kind+'">Upload</button></div><p class="hint">PDF, JPG, PNG, Word or Excel. Up to 10 MB each.'+(!canDl?' Only the admin can download these files.':'')+'</p>';
+  if(canUp)h+='<div class="row" style="margin-top:8px"><input type="file" id="docfile'+(isLoan?'_loan':'')+'" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx" aria-label="Choose documents"><button class="btn primary small" data-docup="'+l.id+'" data-kind="'+kind+'">Upload</button></div><p class="hint">PDF, JPG, PNG, Word or Excel. Up to 10 MB each.'+(!canDl?' Only the admin can download these files.':(isLoan&&me.role==='loan'?' You can add and delete loan files.':''))+'</p>';
   else if(!isLoan&&me.role!=='admin')h+='<p class="hint">Managers upload the documents. Only the admin can download them.</p>';
   return h;
 }
@@ -548,17 +553,17 @@ function bookedLeads(){return leads.filter(function(l){return activeB(l).length>
 function lastB(l){var b=activeB(l);return b[b.length-1]||null}
 function loansBody(){
   var all=bookedLeads();
-  var cnt={ask:0,need:0,san:0,dis:0,no:0};
-  all.forEach(function(l){var c=LN(l.id);if(!c||!c.needs)cnt.ask++;else if(c.needs==='no')cnt.no++;else if(c.status==='disbursed')cnt.dis++;else if(c.status==='sanctioned')cnt.san++;else if(c.status!=='rejected')cnt.need++});
-  var F=[['all','All ('+all.length+')'],['ask','Not asked yet ('+cnt.ask+')'],['need','Loan in progress ('+cnt.need+')'],['san','Sanctioned ('+cnt.san+')'],['dis','Disbursed ('+cnt.dis+')'],['no','No loan needed ('+cnt.no+')']];
+  var cnt={ask:0,need:0,san:0,dis:0,no:0,val:0};
+  all.forEach(function(l){var c=LN(l.id);if(!c||!c.needs)cnt.ask++;else if(c.needs==='no')cnt.no++;else if(c.status==='disbursed')cnt.dis++;else if(c.status==='sanctioned')cnt.san++;else if(c.status!=='rejected')cnt.need++;if(c&&c.needs==='yes'&&c.status!=='rejected'&&c.amount)cnt.val+=+c.amount});
+  var F=[['all','All ('+all.length+')'],['ask','Not asked yet ('+cnt.ask+')'],['need','Loan in progress ('+cnt.need+')'],['san','Sanctioned ('+cnt.san+')'],['dis','Disbursed ('+cnt.dis+')'],['val','Total loan value '+inr(cnt.val)]];
   var list=all.filter(function(l){var c=LN(l.id);
     if(loanFilter==='ask')return !c||!c.needs;
     if(loanFilter==='need')return c&&c.needs==='yes'&&c.status!=='disbursed'&&c.status!=='sanctioned'&&c.status!=='rejected';
     if(loanFilter==='san')return c&&c.status==='sanctioned';
     if(loanFilter==='dis')return c&&c.status==='disbursed';
-    if(loanFilter==='no')return c&&c.needs==='no';
+    if(loanFilter==='val')return c&&c.needs==='yes'&&c.status!=='rejected'&&c.amount>0;
     return true});
-  var h='<div class="stats"><div class="stat"><b>'+cnt.ask+'</b><span>Not asked yet</span></div><div class="stat"><b>'+cnt.need+'</b><span>Loan in progress</span></div><div class="stat"><b>'+cnt.san+'</b><span>Sanctioned</span></div><div class="stat"><b>'+cnt.dis+'</b><span>Disbursed</span></div><div class="stat"><b>'+cnt.no+'</b><span>No loan needed</span></div></div>';
+  var h='<div class="stats"><div class="stat"><b>'+cnt.ask+'</b><span>Not asked yet</span></div><div class="stat"><b>'+cnt.need+'</b><span>Loan in progress</span></div><div class="stat"><b>'+cnt.san+'</b><span>Sanctioned</span></div><div class="stat"><b>'+cnt.dis+'</b><span>Disbursed</span></div><div class="stat"><b>'+inr(cnt.val)+'</b><span>Total loan value</span></div></div>';
   h+='<div class="row" style="margin-bottom:12px">'+F.map(function(f){return '<button class="btn small'+(loanFilter===f[0]?' primary':'')+'" data-loanfilter="'+f[0]+'">'+f[1]+'</button>'}).join('')+'</div>';
   h+='<div class="panel"><h3>Customers with a completed booking</h3>';
   if(!list.length)h+='<div class="empty">'+(all.length?'No customers in this group.':'No completed bookings yet. A customer appears here as soon as a booking is saved for them.')+'</div>';
@@ -580,15 +585,48 @@ function loanForm(l){
 }
 function loanDrawer(l){
   var b=lastB(l);
-  var h='<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Customer loan details"><div class="row" style="justify-content:space-between"><h2>'+esc(l.name)+'</h2><button class="btn small" data-close="1">Close</button></div>'+
-    '<div class="hint">'+esc(l.phone)+'</div>'+
-    '<h4>Customer</h4><dl class="kv"><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Project</dt><dd>'+esc(b?b.prop:(l.project||'Not given'))+'</dd><dt>Booked on</dt><dd>'+(b?fmt(b.date):'')+'</dd><dt>Agreement value</dt><dd>'+(b?inr(b.agr):'')+'</dd><dt>Sale value</dt><dd>'+(b?inr(b.sale):'')+'</dd><dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))}).join(', '):'Not given')+'</dd></dl>';
-  h+=loanForm(l)+docsBox(l,false,'loan');
+  var h='<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Customer details"><div class="row" style="justify-content:space-between"><h2>'+esc(l.name)+'</h2><button class="btn small" data-close="1">Close</button></div>'+
+    '<div class="hint">'+esc(l.phone)+'</div><p>'+pill(l.status)+'</p>'+
+    '<h4>Customer</h4><dl class="kv"><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd><dt>Source</dt><dd>'+esc(SOURCE[l.source]||l.source)+'</dd><dt>Project</dt><dd>'+esc(b?b.prop:(l.project||'Not given'))+'</dd>'+
+    (b?'<dt>Booked on</dt><dd>'+fmt(b.date)+'</dd><dt>Agreement value</dt><dd>'+inr(b.agr)+'</dd><dt>Sale value</dt><dd>'+inr(b.sale)+'</dd>':'')+
+    '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))}).join(', '):'Not given')+'</dd></dl>';
+  if(b)h+=loanForm(l)+docsBox(l,false,'loan');
+  else h+='<p class="hint">The loan section opens when this customer\'s booking is complete.</p>';
   h+='<h4>Notes from the sales team</h4>';
   if(!l.notes.length)h+='<p class="hint">No notes.</p>';
   l.notes.forEach(function(n){h+='<div class="note">'+esc(n.text)+'<small>'+esc(uname(n.by))+' · '+esc(n.t)+'</small></div>'});
   return h+'</aside>';
 }
+/* ---------- alerts (pop-ups when a lead is given to you) ---------- */
+var seenAlerts={},alertTimer=null,alertBusy=false;
+function alertBtn(){
+  try{if('Notification' in window&&Notification.permission==='default')return '<button class="btn small" data-alerts="1">Turn on alerts</button>'}catch(e){}
+  return '';
+}
+function beep(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=0.08;o.start();setTimeout(function(){o.stop();c.close()},180)}catch(e){}}
+function toastBox(){var t=document.getElementById('toasts');if(!t){t=document.createElement('div');t.id='toasts';t.className='toasts';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t)}return t}
+function showToast(n){
+  var el=document.createElement('div');el.className='toast';el.setAttribute('data-nid',n.id);
+  el.innerHTML='<b>'+esc(n.title)+'</b><span>'+esc(n.body||'')+'</span><div class="row">'+(n.lead_id?'<button class="btn primary small" data-toastopen="'+n.id+'" data-lead="'+n.lead_id+'">Open lead</button>':'')+'<button class="btn small" data-toastclose="'+n.id+'">Dismiss</button></div>';
+  toastBox().appendChild(el);
+}
+function closeToast(id){var el=document.querySelector('.toast[data-nid="'+id+'"]');if(el)el.remove();rpc('mark_notifications_read',{p_ids:[+id]}).catch(function(){});updateTitle()}
+function updateTitle(){var n=document.querySelectorAll('.toast').length;document.title=(n?'('+n+') ':'')+'Reja Realty CRM'}
+async function pollAlerts(){
+  if(alertBusy||!S||view!=='app')return;alertBusy=true;
+  try{
+    var list=await rpc('get_notifications',{}),fresh=(list||[]).filter(function(n){return !seenAlerts[n.id]});
+    if(fresh.length){
+      fresh.forEach(function(n){seenAlerts[n.id]=1});
+      fresh.slice(-5).forEach(showToast);beep();updateTitle();
+      try{if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible'){var f=fresh[fresh.length-1];new Notification(f.title,{body:f.body||'',tag:'reja-'+f.id})}}catch(e){}
+      if(!busy&&!addOpen&&!editUser&&!openLead){try{await reload();loadErr='';render()}catch(e){}}
+    }
+  }catch(e){}
+  alertBusy=false;
+}
+function startAlerts(){stopAlerts();seenAlerts={};pollAlerts();alertTimer=setInterval(pollAlerts,12000)}
+function stopAlerts(){if(alertTimer)clearInterval(alertTimer);alertTimer=null;var t=document.getElementById('toasts');if(t)t.remove();document.title='Reja Realty CRM'}
 /* ---------- visits ---------- */
 var SLOT={morning:{t:'Morning',h:10},afternoon:{t:'Afternoon',h:14},evening:{t:'Evening',h:17}};
 function pad2(n){return (n<10?'0':'')+n}
@@ -807,6 +845,7 @@ function salesOf(ml){var t=0;ml.forEach(function(l){activeB(l).forEach(function(
 function stats(){
   var open=leads.filter(isOpen).length,vb=leads.filter(function(l){return l.visit}).length,s;
   if(me.role==='admin')s=[[inboxList().length,'Waiting in your inbox'],[leads.length,'Total leads'],[open,'Open leads'],[leads.filter(function(l){return l.status==='closed_won'}).length,'Closed won'],[inr(salesOf(leads)),'Sale value']];
+  else if(me.role==='loan')s=[[leads.length,'Total leads'],[open,'Open leads'],[bookedLeads().length,'Booked customers'],[vb,'Visits booked'],[inr(salesOf(leads)),'Sale value']];
   else if(me.role==='manager')s=[[inboxList().length,'Waiting for you to assign'],[leads.length,'Team leads'],[open,'Open leads'],[vb,'Visits booked'],[inr(salesOf(leads)),'Sale value']];
   else s=[[follow.filter(function(f){return f.agent===me.id&&!f.done&&f.due<=0}).length,'Follow-ups due'],[leads.length,'My leads'],[open,'Open leads'],[vb,'Visits booked'],[inr(salesOf(leads)),'Sale value']];
   return '<div class="stats">'+s.map(function(x){return '<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'}).join('')+'</div>';
@@ -888,7 +927,7 @@ function render(){
   if(view==='boot'){root.innerHTML='<div class="auth"><div class="brand">Reja Realty<small>CRM</small></div><p class="hint">Loading…</p></div>';return}
   if(view==='login'||view==='reset'){root.innerHTML=authView();return}
   if(view==='blocked'){root.innerHTML='<div class="auth"><div class="brand">Reja Realty<small>CRM</small></div><h1>No access</h1><p class="hint">'+esc(authMsg||'Your account is not active. Ask your admin.')+'</p><button class="btn" data-logout="1">Sign out</button></div>';return}
-  h+='<div class="top"><div class="brand">Reja Realty<small>CRM</small></div><div class="who"><span>'+esc(me.name)+'</span><span class="role">'+(ROLEWORD[me.role]||me.role).toLowerCase()+'</span><button class="btn small" data-refresh="1">Refresh</button><button class="btn small" data-logout="1">Sign out</button></div></div>';
+  h+='<div class="top"><div class="brand">Reja Realty<small>CRM</small></div><div class="who"><span>'+esc(me.name)+'</span><span class="role">'+(ROLEWORD[me.role]||me.role).toLowerCase()+'</span>'+alertBtn()+'<button class="btn small" data-refresh="1">Refresh</button><button class="btn small" data-logout="1">Sign out</button></div></div>';
   if(me.role!=='loan')h+='<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="btn primary" data-addlead="1">+ Add lead</button></div>';
   if(loadErr)h+='<div class="msg err" role="status">'+esc(loadErr)+'</div>';
   if(flash)h+='<div class="msg'+(flashErr?' err':'')+'" role="status">'+esc(flash)+'</div>';
@@ -907,11 +946,11 @@ async function enter(){
   try{
     await loadMe();
     if(!me||!me.active){view='blocked';authMsg=me?'Your account is not active. Ask your admin.':'This account is not set up in the CRM. Ask your admin to approve your email.';render();return}
-    await reload();loadErr='';view='app';tab=tabsFor()[0][0];openLead=null;addOpen=false;editUser=null;
+    await reload();loadErr='';view='app';tab=tabsFor()[0][0];openLead=null;addOpen=false;editUser=null;startAlerts();
   }catch(e){view='login';authErr=true;authMsg=friendly(e);S=null}
   render();
 }
-function signOut(){keep={nm:'',em:''};
+function signOut(){stopAlerts();keep={nm:'',em:''};
   var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];docs=[];loans=[];
   if(t){fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{'apikey':CFG.key,'Authorization':'Bearer '+t}}).catch(function(){})}
   view='login';authMode='login';authMsg='';render();
@@ -1005,6 +1044,9 @@ var H={
     else downloadXlsx(expName('activity'),[{name:'Activity',rows:dayRows(),widths:[12,10,22,14,24,70,18,14]}]);
   },
   loanfilter:function(d){loanFilter=d.loanfilter;render()},
+  alerts:function(){try{Notification.requestPermission().then(function(){render()})}catch(e){}},
+  toastclose:function(d){closeToast(d.toastclose)},
+  toastopen:function(d){var id=d.toastopen,lid=+d.lead;closeToast(id);if(LD(lid)){tab=tabsFor().some(function(t){return t[0]==='leads'})?'leads':tab;openLead=lid;flash='';render()}else{reload().then(function(){openLead=lid;render()})}},
   saveloan:function(d){
     var id=+d.saveloan,amt=val('ln_amt').replace(/[^0-9]/g,''),needs=val('ln_needs'),bank=val('ln_bank').trim(),st=val('ln_st'),note=val('ln_note').trim();
     var stNew=needs==='no'?'not_needed':(needs==='yes'&&(st==='asking'||st==='not_needed')?'documents':st);
@@ -1026,7 +1068,11 @@ var H={
   docrm:function(d){
     var x=docs.filter(function(y){return y.id===+d.docrm})[0];if(!x)return;
     if(!confirm('Delete '+x.name+'? This cannot be undone.'))return;
-    act(async function(){var pth=await rpc('admin_delete_document',{p_doc:x.id});try{await authFetch(CFG.url+'/storage/v1/object/booking-docs/'+String(pth).split('/').map(encodeURIComponent).join('/'),{method:'DELETE'})}catch(e){}},'Document deleted.');
+    act(async function(){
+      var r=await authFetch(CFG.url+'/storage/v1/object/booking-docs/'+x.path.split('/').map(encodeURIComponent).join('/'),{method:'DELETE'});
+      if(!r.ok)throw new Error('You are not allowed to delete this file.');
+      await rpc('admin_delete_document',{p_doc:x.id});
+    },'Document deleted.');
   },
   ics:function(d){var v=visits.filter(function(x){return x.id===+d.ics})[0];if(v)visitIcs(v)},
   vstat:function(d){
