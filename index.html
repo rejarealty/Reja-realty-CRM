@@ -88,6 +88,7 @@ td .sub{color:var(--muted);font-size:13px;display:block}
 .pill[data-s="contacted"],.pill[data-s="negotiating"]{background:var(--warn-bg);color:var(--warn)}
 .pill[data-s="visit_booked"],.pill[data-s="visited"]{background:var(--soft);color:var(--red)}
 .pill[data-s="booking"],.pill[data-s="rebooking"],.pill[data-s="closed_won"]{background:var(--good-bg);color:var(--good)}
+.pill[data-s="other"]{background:var(--neutral-bg);color:var(--ink)}
 .pill[data-s="closed_lost"]{background:var(--bad-bg);color:var(--bad)}
 .pill.late{background:var(--bad-bg);color:var(--bad)}
 .assign{display:flex;gap:6px;align-items:center}
@@ -158,7 +159,7 @@ select,input[type=text],input[type=date],textarea{background:var(--surface);bord
 'use strict';
 var CFG={url:'https://pwjhjigbaajqhysdhabs.supabase.co',key:'sb_publishable_3BWimKvugveXJvTO9oFQ8Q_shfilFZo'};
 var configured=true;
-var STATUS={new:'New',contacted:'Contacted',visit_booked:'Visit booked',visited:'Visited',negotiating:'Negotiating',booking:'Booking',rebooking:'Rebooking',closed_won:'Closed won',closed_lost:'Closed lost'};
+var STATUS={new:'New',contacted:'Contacted',visit_booked:'Visit booked',visited:'Visited',negotiating:'Negotiating',booking:'Booking',rebooking:'Rebooking',closed_won:'Closed won',closed_lost:'Closed lost',other:'Other'};
 var SOURCE={website:'Website',whatsapp:'WhatsApp',phone:'Phone call',walk_in:'Walk-in',instagram:'Instagram',youtube:'YouTube',referral:'Referral',portal:'Portal',other:'Other'};
 var SRC_ORDER=['website','whatsapp','phone','walk_in','instagram','youtube','referral','portal','other'];
 var ROLEWORD={admin:'Admin',manager:'Manager',agent:'Agent',loan:'Loan manager'};
@@ -192,7 +193,8 @@ function phoneFmt(p){p=String(p||'');return p.length===10?p.slice(0,5)+' '+p.sli
 function U(id){return users.filter(function(u){return u.id===id})[0]}
 function LD(id){return leads.filter(function(l){return l.id===id})[0]}
 function uname(id){var u=U(id);return u?u.name:'Removed user'}
-function pill(s){return '<span class="pill" data-s="'+s+'">'+(STATUS[s]||s)+'</span>'}
+function pill(s,o){return '<span class="pill" data-s="'+s+'">'+esc(s==='other'&&o?o:(STATUS[s]||s))+'</span>'}
+function stText(l){return l.status==='other'&&l.statusOther?l.statusOther:(STATUS[l.status]||l.status)}
 function activeB(l){return l.bookings.filter(function(b){return b.status==='active'})}
 function agentsOf(m){return users.filter(function(u){return u.role==='agent'&&u.mgr===m&&u.active})}
 function isOpen(l){return l.status!=='closed_won'&&l.status!=='closed_lost'}
@@ -254,7 +256,7 @@ async function reload(){
   visits=r[8].map(function(v){return{id:v.id,lead:v.lead_id,agent:v.agent_id,date:String(v.visit_date).slice(0,10),slot:v.slot,status:v.status,prop:v.property_text||''}});
   var todayS=iso(new Date()),bookedV=visits.filter(function(v){return v.status==='booked'}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
   bookedV.forEach(function(v){var cur=vs[v.lead];if(!cur||(cur.date<todayS&&v.date>=todayS)||(cur.date>=todayS&&v.date>=todayS&&v.date<cur.date)||(cur.date<todayS&&v.date<todayS&&v.date>cur.date))vs[v.lead]={date:v.date,slot:v.slot.charAt(0).toUpperCase()+v.slot.slice(1),status:'booked'}});
-  leads=r[1].map(function(l){return{id:l.id,name:l.name,phone:phoneFmt(l.phone),source:l.source,want:l.requirement||'Not given',budget:l.budget_text||'Not given',status:l.status,mgr:l.manager_id,createdBy:l.created_by,
+  leads=r[1].map(function(l){return{id:l.id,name:l.name,phone:phoneFmt(l.phone),source:l.source,want:l.requirement||'Not given',budget:l.budget_text||'Not given',status:l.status,statusOther:l.status_other||'',mgr:l.manager_id,createdBy:l.created_by,
     agents:la[l.id]||[],ago:daysAgo(l.created_at),created:l.created_at,rawPhone:l.phone,email:l.email||'',project:l.project||'',notes:notes[l.id]||[],bookings:bk[l.id]||[],visit:vs[l.id]||null}});
   log=r[4].map(function(a){return{t:fmtT(a.created_at),lead:a.lead_id,user:a.user_id,action:a.action,by:a.by_user}});
   follow=r[7].map(function(f){return{id:f.id,lead:f.lead_id,agent:f.user_id,due:daysFromToday(f.due_at),note:f.note||'',done:f.done}});
@@ -366,7 +368,7 @@ function leadTable(list){
   var h='<div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Status</th><th>Working on it</th><th>Added</th></tr></thead><tbody>';
   list.forEach(function(l){
     var owner=l.agents.length?l.agents.map(uname).map(esc).join(', ')+'<span class="sub">'+(l.agents.length>1?l.agents.length+' agents on this lead':(l.mgr?'under '+esc(uname(l.mgr)):''))+'</span>':(l.mgr?esc(uname(l.mgr))+'<span class="sub">not yet given to an agent</span>':(l.createdBy===me.id&&me.role!=='admin'?'<span class="sub">Added by you. Waiting for the admin to assign it.</span>':'<span class="sub">Admin inbox</span>'));
-    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span>'+(l.project?'<span class="sub">Project: '+esc(l.project)+'</span>':'')+'</td><td>'+SOURCE[l.source]+'</td><td>'+pill(l.status)+'</td><td>'+owner+'</td><td>'+ago(l.ago)+'</td></tr>';
+    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span>'+(l.project?'<span class="sub">Project: '+esc(l.project)+'</span>':'')+'</td><td>'+SOURCE[l.source]+'</td><td>'+pill(l.status,l.statusOther)+'</td><td>'+owner+'</td><td>'+ago(l.ago)+'</td></tr>';
   });
   return h+'</tbody></table></div>';
 }
@@ -587,7 +589,7 @@ function loanForm(l){
 function loanDrawer(l){
   var b=lastB(l);
   var h='<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Customer details"><div class="row" style="justify-content:space-between"><h2>'+esc(l.name)+'</h2><button class="btn small" data-close="1">Close</button></div>'+
-    '<div class="hint">'+esc(l.phone)+'</div><p>'+pill(l.status)+'</p>'+
+    '<div class="hint">'+esc(l.phone)+'</div><p>'+pill(l.status,l.statusOther)+'</p>'+
     '<h4>Customer</h4><dl class="kv"><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd><dt>Source</dt><dd>'+esc(SOURCE[l.source]||l.source)+'</dd><dt>Project</dt><dd>'+esc(b?b.prop:(l.project||'Not given'))+'</dd>'+
     (b?'<dt>Booked on</dt><dd>'+fmt(b.date)+'</dd><dt>Agreement value</dt><dd>'+inr(b.agr)+'</dd><dt>Sale value</dt><dd>'+inr(b.sale)+'</dd>':'')+
     '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))}).join(', '):'Not given')+'</dd></dl>';
@@ -608,8 +610,16 @@ function alarmBurst(){for(var i=0;i<4;i++){tone(1047,i*0.32,0.14);tone(1319,i*0.
 function startRing(key){stopRing(key);var n=0;alarmBurst();ringers[key]=setInterval(function(){if(++n>12){stopRing(key);return}alarmBurst()},4000)}
 function stopRing(key){if(ringers[key]){clearInterval(ringers[key]);delete ringers[key]}}
 function alertBtn(){
-  try{if('Notification' in window&&Notification.permission==='default')return '<button class="btn small" data-alerts="1">Turn on alerts</button>'}catch(e){}
-  return '';
+  var h='<button class="btn small" data-testalarm="1">Test alarm</button>';
+  try{if('Notification' in window&&Notification.permission==='default')h='<button class="btn small" data-alerts="1">Turn on alerts</button>'+h}catch(e){}
+  return h;
+}
+function soundOn(){var c=audioCtx();return !!c&&c.state==='running'}
+function soundBanner(){
+  if(soundOn()||document.getElementById('soundbar'))return;
+  var el=document.createElement('div');el.className='toast alarm';el.id='soundbar';
+  el.innerHTML='<b>Switch on alarm sound</b><span>Your phone blocks sound until you tap once. Tap the button so alarms can ring.</span><div class="row"><button class="btn primary small" data-soundon="1">Switch on sound</button></div>';
+  toastBox().appendChild(el);
 }
 function sysNotify(title,body,tag){
   try{
@@ -669,7 +679,7 @@ function checkVisits(){
     else if(mins>60&&now.getHours()>=8&&!wasFired(key+'m')){markFired(key+'m');showAlarm(key+'m','Site visit today ('+SLOT[v.slot].t.toLowerCase()+')',who,l.id)}
   });
 }
-function startAlerts(){stopAlerts();seenAlerts={};pollAlerts();checkVisits();alertTimer=setInterval(pollAlerts,8000);visitTimer=setInterval(checkVisits,20000)}
+function startAlerts(){stopAlerts();seenAlerts={};pollAlerts();checkVisits();setTimeout(soundBanner,1500);alertTimer=setInterval(pollAlerts,8000);visitTimer=setInterval(checkVisits,20000)}
 function stopAlerts(){if(alertTimer)clearInterval(alertTimer);if(visitTimer)clearInterval(visitTimer);alertTimer=visitTimer=null;Object.keys(ringers).forEach(stopRing);snooze={};var t=document.getElementById('toasts');if(t)t.remove();document.title='Reja Realty CRM'}
 /* ---------- visits ---------- */
 var SLOT={morning:{t:'Morning',h:10},afternoon:{t:'Afternoon',h:14},evening:{t:'Evening',h:17}};
@@ -775,7 +785,7 @@ function leadSheets(list){
   var L=[['No','Date added','Time added','Added by','Manager','Agents','Customer name','Email ID','Phone','Project','Source','Looking for','Budget','Status','All feedback and notes','Latest feedback','Site visit date','Site visit slot','Booking or rebooking','Booked property','Booking date','Agreement value','Sale value','Booking documents uploaded','Loan needed','Loan bank','Loan amount','Loan status','Loan note','Loan documents uploaded']];
   list.forEach(function(l,i){
     var bb=lastB(l),c=LN(l.id),v=l.visit,nts=l.notes.slice().sort(function(a,b){return String(a.at)<String(b.at)?-1:1});
-    L.push([i+1,ddmmyyyy(l.created),timeStr(l.created),uname(l.createdBy),l.mgr?uname(l.mgr):'',l.agents.map(uname).join(', '),l.name,l.email,String(l.rawPhone||l.phone||''),l.project,SOURCE[l.source],l.want==='Not given'?'':l.want,l.budget==='Not given'?'':l.budget,STATUS[l.status],
+    L.push([i+1,ddmmyyyy(l.created),timeStr(l.created),uname(l.createdBy),l.mgr?uname(l.mgr):'',l.agents.map(uname).join(', '),l.name,l.email,String(l.rawPhone||l.phone||''),l.project,SOURCE[l.source],l.want==='Not given'?'':l.want,l.budget==='Not given'?'':l.budget,stText(l),
       nts.map(function(n){return ddmmyyyy(n.at)+' '+timeStr(n.at)+' ('+uname(n.by)+'): '+n.text}).join('\n'),nts.length?nts[nts.length-1].text:'',
       v?fmtD(v.date):'',v?v.slot:'',bb?(bb.kind==='rebooking'?'Rebooking':'Booking'):'',bb?bb.prop:'',bb?fmtD(iso(bb.date)):'',bb?numOrBlank(bb.agr):'',bb?numOrBlank(bb.sale):'',docsOf(l.id,'booking').length||'',
       c&&c.needs?(c.needs==='yes'?'Yes':'No'):'',c?c.bank:'',c?numOrBlank(c.amount):'',c?LSTAT[c.status]:'',c?c.note:'',docsOf(l.id,'loan').length||'']);
@@ -803,7 +813,7 @@ function dayRows(){
     var l=a.entity==='lead'?LD(+a.entity_id):(a.entity==='booking'?LD(+a.detail):null),what='';
     if(a.entity==='lead'){
       if(a.action==='created')what='Lead added ('+(SOURCE[a.detail]||a.detail)+')';
-      else if(a.action==='status')what='Status changed to '+(STATUS[a.detail]||a.detail);
+      else if(a.action==='status')what='Status changed to '+(String(a.detail).indexOf('other: ')===0?String(a.detail).slice(7)+' (Other)':(STATUS[a.detail]||a.detail));
       else if(a.action==='assigned')what='Given to '+String(a.detail||'').split(',').map(uname).join(', ');
       else if(a.action==='unassigned')what='Taken off: '+uname(a.detail);
       else if(a.action==='manager_set')what='Given to manager '+uname(a.detail);
@@ -901,7 +911,7 @@ function drawer(){
   if(me.role==='loan'&&!ce)return loanDrawer(l);
   var h='<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Lead details"><div class="row" style="justify-content:space-between"><h2>'+esc(l.name)+'</h2><button class="btn small" data-close="1">Close</button></div>'+
     '<div class="hint">'+esc(l.phone)+' · '+SOURCE[l.source]+' · added '+ago(l.ago).toLowerCase()+'</div>'+
-    '<h4>Details</h4><dl class="kv"><dt>Project</dt><dd>'+(l.project?esc(l.project):'Not given')+'</dd><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd><dt>Status</dt><dd>'+pill(l.status)+'</dd>'+
+    '<h4>Details</h4><dl class="kv"><dt>Project</dt><dd>'+(l.project?esc(l.project):'Not given')+'</dd><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd><dt>Status</dt><dd>'+pill(l.status,l.statusOther)+'</dd>'+
     '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given yet')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))+(me.role!=='agent'&&ce?' <button class="btn small" data-unassign="'+l.id+'|'+a+'" aria-label="Take '+esc(uname(a))+' off this lead">Remove</button>':'')}).join('<br>'):'Not given yet')+'</dd></dl>';
   if(me.role==='admin'){
     var amgr=users.filter(function(u){return u.role==='manager'&&u.active}),aag=users.filter(function(u){return (u.role==='agent'||u.role==='loan')&&u.active});
@@ -933,6 +943,7 @@ function drawer(){
     '<label for="dp">Project name</label><input type="text" id="dp" value="'+esc(l.project)+'" placeholder="For example Brigade Horizon">'+
     '<label for="de">Email</label><input type="email" id="de" value="'+esc(l.email)+'">'+
     '<label for="st">Status</label><select id="st">'+Object.keys(STATUS).map(function(k){return '<option value="'+k+'"'+(l.status===k?' selected':'')+'>'+STATUS[k]+'</option>'}).join('')+'</select>'+
+    '<div id="sto_wrap" style="'+(l.status==='other'?'':'display:none;')+'margin-top:6px"><input type="text" id="sto" maxlength="60" value="'+esc(l.statusOther||'')+'" placeholder="Type the reason, for example Wrong number" aria-label="What does Other mean"></div>'+
     '<label for="nt">Note (feedback from the customer)</label><textarea id="nt" rows="3" placeholder="What did the customer say?"></textarea>'+
     '<label for="vd">Site visit date (leave empty if none)</label><div class="row"><input type="date" id="vd"><select id="vs" aria-label="Time slot"><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option></select></div>'+
     '<label for="fn">Next follow-up</label><div class="row"><input type="text" id="fn" placeholder="What to do (leave empty if none)" style="flex:1;min-width:0"><select id="fd" aria-label="When"><option value="0">Today</option><option value="1" selected>Tomorrow</option><option value="3">In 3 days</option><option value="7">Next week</option></select></div>'+
@@ -1048,15 +1059,16 @@ var H={
   unassign:function(d){var p=d.unassign.split('|');act(function(){return rpc('unassign_agent',{p_lead:+p[0],p_agent:p[1]})},'Agent taken off the lead.')},
   addagent:function(d){var a=val('ad');act(function(){return rpc('assign_lead',{p_lead:+d.addagent,p_agents:[a]})},'Agent added to the lead.')},
   submitlead:function(d){
-    var l=LD(+d.submitlead),proj=val('dp').trim(),em=val('de').trim(),st=val('st'),note=val('nt').trim(),vd=val('vd'),vs=val('vs'),fn=val('fn').trim(),fd=+val('fd');
+    var l=LD(+d.submitlead),proj=val('dp').trim(),em=val('de').trim(),st=val('st'),other=(document.getElementById('sto')?val('sto').trim():''),note=val('nt').trim(),vd=val('vd'),vs=val('vs'),fn=val('fn').trim(),fd=+val('fd');
     var kind=val('bk'),prop=val('bp').trim(),agr=parseInt(val('ba').replace(/[^\d]/g,''),10),sale=parseInt(val('bs').replace(/[^\d]/g,''),10),from=val('bf'),bdate=val('bd')||iso(new Date());
     var wantBooking=!!(prop||val('ba').trim()||val('bs').trim());
+    if(st==='other'&&!other){say('Type what Other means, for example Wrong number.',true);return render()}
     if(wantBooking){
       if(!prop){say('Type the property name for the booking, or clear the booking boxes.',true);return render()}
       if(!(sale>0)||!(agr>0)){say('Enter both the agreement value and the sale value in rupees, or clear the booking boxes.',true);return render()}
       if(kind==='rebooking'&&!from){say('Pick the earlier booking this one replaces.',true);return render()}
     }
-    var detailsChanged=proj!==l.project||em!==l.email,statusChanged=st!==l.status,did=[];
+    var detailsChanged=proj!==l.project||em!==l.email,statusChanged=st!==l.status||(st==='other'&&other!==(l.statusOther||'')),did=[];
     if(!detailsChanged&&!statusChanged&&!note&&!vd&&!fn&&!wantBooking){say('Nothing to save yet. Change something first.',true);return render()}
     act(async function(){
       if(detailsChanged){await rpc('set_lead_details',{p_lead:l.id,p_project:proj,p_email:em});did.push('details')}
@@ -1065,7 +1077,7 @@ var H={
       if(vd){await ins('site_visits',{lead_id:l.id,agent_id:me.id,visit_date:vd,slot:vs,property_text:proj||null});did.push('site visit')}
       var newStatus=st;
       if(vd&&!statusChanged&&(l.status==='new'||l.status==='contacted'))newStatus='visit_booked';
-      if(newStatus!==l.status){await rpc('set_lead_status',{p_lead:l.id,p_status:newStatus});did.push('status')}
+      if(newStatus!==l.status||statusChanged){await rpc('set_lead_status',{p_lead:l.id,p_status:newStatus,p_other:newStatus==='other'?other:null});did.push('status')}
       if(wantBooking){await rpc('add_booking',{p_lead:l.id,p_kind:kind,p_property_text:prop,p_property_id:null,p_date:bdate,p_agreement:agr,p_sale:sale,p_rebooked_from:kind==='rebooking'?+from:null,p_note:null});did.push(kind)}
       return did;
     },function(x){return 'Saved: '+x.join(', ')+'.'});
@@ -1099,6 +1111,8 @@ var H={
   loanfilter:function(d){loanFilter=d.loanfilter;render()},
   alerts:function(){try{Notification.requestPermission().then(function(){render()})}catch(e){}},
   toastclose:function(d){closeToast(d.toastclose)},
+  testalarm:function(){audioCtx();alarmBurst();var b=document.getElementById('soundbar');if(b&&soundOn())b.remove();if(!soundOn())soundBanner()},
+  soundon:function(){audioCtx();alarmBurst();var b=document.getElementById('soundbar');if(b)b.remove()},
   toastinfo:function(d,el){var t=el.closest('.toast');if(t)t.remove()},
   alarmclose:function(d){closeAlarm(d.alarmclose)},
   alarmsnooze:function(d){var k=d.alarmsnooze;closeAlarm(k);snooze[k.replace(/[hms]$/,'')]=Date.now()+600000},
@@ -1152,7 +1166,7 @@ document.addEventListener('submit',function(e){
   e.preventDefault();var f=e.target.getAttribute('data-form');
   if(f&&A[f])A[f]();
 });
-document.addEventListener('change',function(e){var i=e.target.id;if(i==='flt'){filter=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_from'){expFrom=e.target.value;expSet=true;if(expTo&&expFrom>expTo)expTo=expFrom;render()}else if(i==='exp_to'){expTo=e.target.value;expSet=true;if(expFrom&&expTo<expFrom)expFrom=expTo;render()}});
+document.addEventListener('change',function(e){var i=e.target.id;if(i==='st'){var w=document.getElementById('sto_wrap');if(w){w.style.display=e.target.value==='other'?'':'none';if(e.target.value==='other'){var x=document.getElementById('sto');if(x)x.focus()}}}else if(i==='flt'){filter=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_from'){expFrom=e.target.value;expSet=true;if(expTo&&expFrom>expTo)expTo=expFrom;render()}else if(i==='exp_to'){expTo=e.target.value;expSet=true;if(expFrom&&expTo<expFrom)expFrom=expTo;render()}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&(openLead||addOpen||editUser)){openLead=null;addOpen=false;editUser=null;render()}});
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'&&view==='app'){pollAlerts();checkVisits()}
