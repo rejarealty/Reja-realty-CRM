@@ -49,6 +49,9 @@ button,select,input,textarea{font:inherit;color:inherit}
 .btn.primary{background:var(--red);color:var(--red-ink);border-color:var(--red);font-weight:600}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
 .btn.small{padding:4px 10px;font-size:14px}
+a.btn{text-decoration:none;display:inline-block;color:inherit}a.btn.call{background:#e7f6ec;border-color:#9bd3ae}a.btn.mail{background:#e8eefb;border-color:#a9bbe6}a.btn.wa{background:#e4f8e9;border-color:#7fcf95}
+.cbtns{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}.snack{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:10px;z-index:90;font-size:15px}
+.pstat{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;margin-bottom:12px}.pstat .ok{color:#0b7a3b;font-weight:600}.pstat .bad{color:#b3261e;font-weight:600}
 :focus-visible{outline:2px solid var(--info);outline-offset:2px}
 
 /* login */
@@ -191,6 +194,59 @@ function inr(n){n=+n||0;return '₹'+(n>=1e7?(n/1e7).toFixed(2)+' Cr':n>=1e5?(n/
 function ago(n){return n===0?'Today':n===1?'Yesterday':n+' days ago'}
 function phoneFmt(p){p=String(p||'');return p.length===10?p.slice(0,5)+' '+p.slice(5):p}
 function U(id){return users.filter(function(u){return u.id===id})[0]}
+
+function fullPhone(l){var d=String(l.rawPhone||l.phone||'').replace(/\D/g,'');if(d.length===11&&d.charAt(0)==='0')d=d.slice(1);if(d.length===10)d='91'+d;return d}
+function contactBtns(l){var d=fullPhone(l);if(!d)return '';
+  var msg=encodeURIComponent('Hello '+l.name+', this is '+(me?me.name:'')+' from Reja Realty.');
+  return '<span class="cbtns"><a class="btn small call" href="tel:+'+d+'">Call</a><a class="btn small wa" href="https://wa.me/'+d+'?text='+msg+'" target="_blank" rel="noopener">WhatsApp</a>'+(l.email?'<a class="btn small mail" href="mailto:'+encodeURIComponent(l.email).replace(/%40/g,'@')+'?subject='+encodeURIComponent('Reja Realty'+(l.project?' - '+l.project:''))+'">Email</a>':'')+'<button class="btn small" data-copyphone="'+d+'" type="button">Copy number</button></span>'}
+var person='';
+function personOptions(){if(!me)return [];if(me.role==='admin')return users.filter(function(u){return u.active&&u.role!=='admin'}).sort(function(a,b){return a.name<b.name?-1:1});if(me.role==='manager')return agentsOf(me.id);return []}
+function personBar(){var o=personOptions();if(!o.length)return '';
+  var g={manager:'Managers',agent:'Agents',loan:'Loan managers'},h='<div class="filters"><label class="hint" for="prs">Person</label><select id="prs"><option value="">Everyone</option>';
+  ['manager','agent','loan'].forEach(function(r){var l=o.filter(function(u){return u.role===r});if(l.length)h+='<optgroup label="'+g[r]+'">'+l.map(function(u){return '<option value="'+u.id+'"'+(person===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</optgroup>'});
+  return h+'</select></div>'}
+function personLeads(list){if(!person)return list;return list.filter(function(l){return l.agents.indexOf(person)>-1||l.mgr===person})}
+function lastTouch(l){var t=null;l.notes.forEach(function(n){if(n.at&&(t===null||parseTs(n.at)>parseTs(t)))t=n.at});return t}
+function personSummary(){
+  if(!person)return '';var P=U(person);if(!P)return '';
+  var mine=personLeads(leads),closed={closed_won:1,closed_lost:1,other:1},open=mine.filter(function(l){return !closed[l.status]});
+  var cnt={};mine.forEach(function(l){cnt[l.status]=(cnt[l.status]||0)+1});
+  var idle=open.filter(function(l){var t=lastTouch(l);return (t?daysAgo(t):l.ago)>=3});
+  var untouched=open.filter(function(l){return !l.notes.length});
+  var myNotes=[];leads.forEach(function(l){l.notes.forEach(function(n){if(n.by===person)myNotes.push(n)})});
+  var last=null;myNotes.forEach(function(n){if(last===null||parseTs(n.at)>parseTs(last))last=n.at});
+  var week=myNotes.filter(function(n){return daysAgo(n.at)<7}).length;
+  var overdue=follow.filter(function(f){return f.agent===person&&!f.done&&f.due<0}).length;
+  var vis=mine.filter(function(l){return l.visit}).length,book=mine.filter(function(l){return activeB(l).length}).length;
+  var working=last!==null&&daysAgo(last)<=2,verdict;
+  if(!mine.length)verdict='<span class="sub">No leads given to '+esc(P.name)+' yet.</span>';
+  else if(working){var dd=daysAgo(last);verdict='<span class="ok">Working: last note '+(dd===0?'today':dd+' day'+(dd>1?'s':'')+' ago')+'.</span>'}
+  else verdict='<span class="bad">Not working lately: '+(last===null?'no notes written yet.':'last note '+daysAgo(last)+' days ago.')+'</span>';
+  var st=Object.keys(STATUS).filter(function(k){return cnt[k]}).map(function(k){return '<span class="pill" data-s="'+k+'">'+STATUS[k]+' '+cnt[k]+'</span>'}).join(' ');
+  return '<div class="pstat"><b>'+esc(P.name)+'</b> <span class="sub" style="display:inline">('+(ROLEWORD[P.role]||P.role).toLowerCase()+')</span><div style="margin:6px 0">'+verdict+'</div>'+
+    '<div class="stats" style="margin:8px 0"><div class="stat"><b>'+mine.length+'</b><span>Leads</span></div><div class="stat"><b>'+open.length+'</b><span>Still open</span></div><div class="stat"><b>'+untouched.length+'</b><span>No note yet</span></div><div class="stat"><b>'+idle.length+'</b><span>No note for 3+ days</span></div><div class="stat"><b>'+week+'</b><span>Notes this week</span></div><div class="stat"><b>'+overdue+'</b><span>Follow-ups overdue</span></div><div class="stat"><b>'+vis+'</b><span>Visits booked</span></div><div class="stat"><b>'+book+'</b><span>Bookings</span></div></div>'+
+    (st?'<div>'+st+'</div>':'')+'</div>'}
+/* ---------- back button: every screen change is one step in the browser history ---------- */
+var navSig='',lastBack=0;
+function navStateNow(){if(view==='app')return {nav:1,tab:tab,ol:openLead,ad:addOpen?1:0,eu:editUser?1:0,pf:person,flt:filter};return {auth:1,v:view,m:authMode}}
+function snack(m){var d=document.createElement('div');d.className='snack';d.textContent=m;document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
+function navSync(){
+  var st=navStateNow(),sig=JSON.stringify(st);if(sig===navSig)return;
+  var first=navSig==='';navSig=sig;
+  try{if(first&&view==='app'){history.replaceState({g:1},'');history.pushState(st,'')}else if(first){history.replaceState(st,'')}else history.pushState(st,'')}catch(e){}
+}
+window.addEventListener('popstate',function(e){
+  var st=e.state;
+  if(view==='app'){
+    if(st&&st.nav){tab=st.tab;openLead=st.ol;addOpen=!!st.ad;if(!st.eu)editUser=null;person=st.pf||'';filter=st.flt||'all';navSig=JSON.stringify(st);render0();return}
+    var now=Date.now();
+    if(now-lastBack<2500){navSig='exit';history.back();return}
+    lastBack=now;snack('Press back again to exit');
+    var cur=navStateNow();navSig=JSON.stringify(cur);try{history.pushState(cur,'')}catch(x){}
+    return;
+  }
+  if(st&&st.auth&&view===st.v){authMode=st.m;navSig=JSON.stringify(st);render0()}
+});
 function LD(id){return leads.filter(function(l){return l.id===id})[0]}
 function uname(id){var u=U(id);return u?u.name:'Removed user'}
 function pill(s,o){return '<span class="pill" data-s="'+s+'">'+esc(s==='other'&&o?o:(STATUS[s]||s))+'</span>'}
@@ -305,18 +361,39 @@ var A={
     try{var j=await http('POST','/auth/v1/token?grant_type=password',{email:em,password:pw},{anon:true});setSession(j);authMsg='';await enter()}
     catch(e){authErr=true;authMsg=/invalid login/i.test(e.message)?'Wrong email or password.':/not confirmed/i.test(e.message)?'Confirm your email first. Check your inbox for the link.':e.message;render()}
   },
-  request:async function(){
-    var nm=val('nm').trim(),em=val('em').trim();keep.nm=nm;keep.em=em;
-    if(!nm||!em){authMsg='Type your name and your email.';authErr=true;return render()}
+  sendcode:async function(){
+    var em=(val('em')||keep.em||'').trim().toLowerCase();keep.em=em;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){authMsg='Type a correct email address.';authErr=true;return render()}
     try{
-      var st=await rpcAnon('request_access',{p_email:em,p_name:nm});
-      if(st==='approved'){authMode='setpass';authMsg='The admin approved you. Now create your password.';authErr=false}
-      else if(st==='pending'){authMsg='Your request is sent. The admin has to approve it. Come back later, enter the same email, and tap Continue.';authErr=false}
-      else if(st==='rejected'){authMsg='The admin did not approve you. You are not allowed to use this app.';authErr=true}
-      else if(st==='registered'){authMode='login';authMsg='This email already has an account. Sign in here.';authErr=false}
-      else{authMsg='Something went wrong. Try again.';authErr=true}
-    }catch(e){authErr=true;authMsg=e.message}
+      await http('POST','/auth/v1/otp',{email:em,create_user:true},{anon:true});
+      authMode='otp';authErr=false;authMsg='We sent a code to '+em+'. It can take a minute. Check the spam folder too.';
+    }catch(e){authErr=true;authMsg=/rate limit|seconds|too many/i.test(e.message)?'Please wait a minute before asking for another code.':/signups not allowed|disabled/i.test(e.message)?'New sign-ups are switched off. Ask your admin.':e.message}
     render();
+  },
+  verifycode:async function(){
+    var code=val('otp').replace(/\s/g,'');
+    if(!/^\d{4,10}$/.test(code)){authMsg='Type the code from the email (numbers only).';authErr=true;return render()}
+    try{
+      var j=await http('POST','/auth/v1/verify',{type:'email',email:keep.em,token:code},{anon:true});
+      setSession(j);authErr=false;authMsg='';
+      var st='none';try{st=await rpc('my_access_state')}catch(e){}
+      if(st==='registered'){await enter();return}
+      authMode='profile';authMsg='Email confirmed. Now type your name and make a password.';
+    }catch(e){authErr=true;authMsg=/expired|invalid/i.test(e.message)?'That code is wrong or has expired. Check it, or tap Send a new code.':e.message}
+    render();
+  },
+  saveprofile:async function(){
+    var nm=val('nm').trim(),p1=val('pw'),p2=val('pw2');keep.nm=nm;
+    if(nm.length<2){authMsg='Type your name.';authErr=true;return render()}
+    if(p1.length<8){authMsg='Use at least 8 characters for the password.';authErr=true;return render()}
+    if(p1!==p2){authMsg='The two passwords are not the same.';authErr=true;return render()}
+    try{
+      await http('PUT','/auth/v1/user',{password:p1,data:{name:nm}});
+      var st=await rpc('submit_access_request',{p_name:nm});
+      if(st==='registered'){await enter();return}
+      var msg=st==='rejected'?'The admin did not approve you. You are not allowed to use this app.':'Your request is sent. The admin has to approve it. After that, sign in here with your email and password.';
+      var bad=st==='rejected';signOut();authMsg=msg;authErr=bad;authMode='login';render();
+    }catch(e){authErr=true;authMsg=e.message;render()}
   },
   signup:async function(){
     var nm=keep.nm,em=keep.em,pw=val('pw'),pw2=val('pw2');
@@ -354,8 +431,14 @@ function authView(){
     return h+'<h1>Create your password</h1><p class="hint">Approved: '+esc(keep.em)+'</p>'+m+
       '<form class="form" data-form="signup"><label for="pw">Password (8 or more characters)</label><input type="password" id="pw" autocomplete="new-password"><label for="pw2">Type it again</label><input type="password" id="pw2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Create account</button><button class="btn" type="button" data-mode="login">Back</button></div></form></div>';
   if(authMode==='request')
-    return h+'<h1>Request access</h1><p class="hint">Type your name and email. The admin will approve or reject you. Already approved? Enter the same email and tap Continue.</p>'+m+
-      '<form class="form" data-form="request"><label for="nm">Your name</label><input type="text" id="nm" autocomplete="name" value="'+esc(keep.nm)+'"><label for="em">Email</label><input type="email" id="em" autocomplete="username" value="'+esc(keep.em)+'"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Continue</button><button class="btn" type="button" data-mode="login">I already have an account</button></div></form></div>';
+    return h+'<h1>Request access</h1><p class="hint">Type your email. We send a code to it, to check that the email is really yours.</p>'+m+
+      '<form class="form" data-form="sendcode"><label for="em">Email</label><input type="email" id="em" autocomplete="username" value="'+esc(keep.em)+'"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Send code</button><button class="btn" type="button" data-mode="login">I already have an account</button></div></form></div>';
+  if(authMode==='otp')
+    return h+'<h1>Enter the code</h1>'+m+
+      '<form class="form" data-form="verifycode"><label for="otp">Code from the email</label><input type="text" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="letter-spacing:4px;font-size:20px"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Confirm</button><button class="btn" type="button" data-mode="request">Change email</button></div></form><p class="hint" style="margin-top:14px"><button class="linkbtn" data-resend="1">Send a new code</button></p></div>';
+  if(authMode==='profile')
+    return h+'<h1>Almost done</h1><p class="hint">Confirmed email: '+esc(keep.em)+'</p>'+m+
+      '<form class="form" data-form="saveprofile"><label for="nm">Your name</label><input type="text" id="nm" autocomplete="name" value="'+esc(keep.nm)+'"><label for="pw">Make a password (8 or more characters)</label><input type="password" id="pw" autocomplete="new-password"><label for="pw2">Type it again</label><input type="password" id="pw2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Send request to admin</button></div></form><p class="hint">The admin will approve or reject you. You sign in with this email and password after that.</p></div>';
   if(authMode==='forgot')
     return h+'<h1>Reset your password</h1><p class="hint">We will email you a link.</p>'+m+
       '<form class="form" data-form="forgot"><label for="em">Email</label><input type="email" id="em" autocomplete="username" value="'+esc(keep.em)+'"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Send reset link</button><button class="btn" type="button" data-mode="login">Back</button></div></form></div>';
@@ -368,7 +451,7 @@ function leadTable(list){
   var h='<div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Status</th><th>Working on it</th><th>Added</th></tr></thead><tbody>';
   list.forEach(function(l){
     var owner=l.agents.length?l.agents.map(uname).map(esc).join(', ')+'<span class="sub">'+(l.agents.length>1?l.agents.length+' agents on this lead':(l.mgr?'under '+esc(uname(l.mgr)):''))+'</span>':(l.mgr?esc(uname(l.mgr))+'<span class="sub">not yet given to an agent</span>':(l.createdBy===me.id&&me.role!=='admin'?'<span class="sub">Added by you. Waiting for the admin to assign it.</span>':'<span class="sub">Admin inbox</span>'));
-    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span>'+(l.project?'<span class="sub">Project: '+esc(l.project)+'</span>':'')+'</td><td>'+SOURCE[l.source]+'</td><td>'+pill(l.status,l.statusOther)+'</td><td>'+owner+'</td><td>'+ago(l.ago)+'</td></tr>';
+    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span>'+(l.project?'<span class="sub">Project: '+esc(l.project)+'</span>':'')+'</td><td>'+SOURCE[l.source]+'</td><td>'+pill(l.status,l.statusOther)+'</td><td>'+owner+'</td><td>'+ago(l.ago)+'</td></tr>';
   });
   return h+'</tbody></table></div>';
 }
@@ -379,14 +462,14 @@ function inboxTable(list){
   var mgrs=admin?users.filter(function(u){return u.role==='manager'&&u.active}):[];
   if(!ags.length&&!mgrs.length){
     var h0='<p class="hint" style="padding:10px 14px 0;margin:0"><b>'+(admin?'No managers or agents have joined yet. Approve their emails under Team. Until then, leads wait here.':'You have no agents yet, so these leads are yours to work. Tap a lead to open it. Ask the admin to add agents if you want to share leads.')+'</b></p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th></tr></thead><tbody>';
-    list.forEach(function(l){h0+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+'</td><td>'+ago(l.ago)+'</td></tr>'});
+    list.forEach(function(l){h0+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+'</td><td>'+ago(l.ago)+'</td></tr>'});
     return h0+'</tbody></table></div>';
   }
   var h='<p class="hint" style="padding:10px 14px 0;margin:0">'+(admin?'Tick a manager, one or more agents, or both. A manager can work the lead himself or give it to his own agents.':'Tick one or more of your agents.')+'</p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th><th>Give to</th></tr></thead><tbody>';
   list.forEach(function(l){
     var boxes=mgrs.map(function(u){return '<label class="chk"><input type="checkbox" data-mg="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+' <span class="sub" style="display:inline">(manager)</span></label>'}).join('')+
       ags.map(function(u){return '<label class="chk"><input type="checkbox" data-ag="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+(u.role==='loan'?' <span class="sub" style="display:inline">(loan manager)</span>':'')+'</label>'}).join('');
-    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+(l.createdBy?'<span class="sub">Added by '+esc(uname(l.createdBy))+'</span>':'')+'</td><td>'+ago(l.ago)+'</td>'+
+    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+(l.createdBy?'<span class="sub">Added by '+esc(uname(l.createdBy))+'</span>':'')+'</td><td>'+ago(l.ago)+'</td>'+
       '<td><div class="chks">'+boxes+'</div><div class="assign"><button class="btn primary small" data-assign="'+l.id+'">Assign</button></div></td></tr>';
   });
   return h+'</tbody></table></div>';
@@ -572,7 +655,7 @@ function loansBody(){
   if(!list.length)h+='<div class="empty">'+(all.length?'No customers in this group.':'No completed bookings yet. A customer appears here as soon as a booking is saved for them.')+'</div>';
   else{h+='<div class="scroll"><table><thead><tr><th>Customer</th><th>Project</th><th>Booked on</th><th>Agreement value</th><th>Sale value</th><th>Loan needed</th><th>Bank</th><th>Loan amount</th><th>Loan status</th><th>Documents</th></tr></thead><tbody>';
     list.forEach(function(l){var b=lastB(l),c=LN(l.id);
-      h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(b?b.prop:'')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+loanNeeds(c)+'</td><td>'+esc(c?c.bank:'')+'</td><td>'+(c&&c.amount!=null?inr(c.amount):'')+'</td><td>'+loanPill(c)+'</td><td>'+(docsOf(l.id,'loan').length||'<span class="sub">None</span>')+'</td></tr>'});
+      h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(b?b.prop:'')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+loanNeeds(c)+'</td><td>'+esc(c?c.bank:'')+'</td><td>'+(c&&c.amount!=null?inr(c.amount):'')+'</td><td>'+loanPill(c)+'</td><td>'+(docsOf(l.id,'loan').length||'<span class="sub">None</span>')+'</td></tr>'});
     h+='</tbody></table></div>'}
   return h+'</div>';
 }
@@ -708,7 +791,7 @@ function visitRows(list,withActions){
       act='<button class="btn small" data-ics="'+v.id+'">Remind me</button>';
       if(canEdit(l))act+=' <button class="btn primary small" data-vstat="'+v.id+'|done">Visited</button> <button class="btn small" data-vstat="'+v.id+'|missed">Missed</button> <button class="btn small" data-vstat="'+v.id+'|cancelled">Cancel</button>';
     }
-    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+fmt(localDate(v.date))+'<span class="sub">'+SLOT[v.slot].t+'</span></td><td>'+esc(v.prop||l.project||'')+'</td><td>'+esc(uname(v.agent))+'</td><td>'+pill(v.status==='done'?'visited':v.status==='booked'?'visit_booked':v.status==='missed'?'closed_lost':'closed_lost').replace(/>[^<]*</,'>'+st+'<')+'</td><td>'+act+'</td></tr>';
+    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+fmt(localDate(v.date))+'<span class="sub">'+SLOT[v.slot].t+'</span></td><td>'+esc(v.prop||l.project||'')+'</td><td>'+esc(uname(v.agent))+'</td><td>'+pill(v.status==='done'?'visited':v.status==='booked'?'visit_booked':v.status==='missed'?'closed_lost':'closed_lost').replace(/>[^<]*</,'>'+st+'<')+'</td><td>'+act+'</td></tr>';
   });
   return h+'</tbody></table></div>';
 }
@@ -864,19 +947,19 @@ function exportBody(){
 function body(){
   var h='';
   if(tab==='inbox'){h+='<div class="panel"><h3>'+(me.role==='admin'?'Inbox: every new lead arrives here first':'Inbox: leads the admin gave you')+'</h3>'+inboxTable(inboxList())+'</div>'}
-  else if(tab==='leads'){h+=filterBar()+'<div class="panel">'+leadTable(filter==='all'?leads:leads.filter(function(l){return l.status===filter}))+'</div>'}
+  else if(tab==='leads'){h+=personBar()+filterBar()+personSummary()+'<div class="panel">'+leadTable(personLeads(filter==='all'?leads:leads.filter(function(l){return l.status===filter})))+'</div>'}
   else if(tab==='today'){
     var mine=follow.filter(function(f){return f.agent===me.id&&!f.done&&f.due<=0}).sort(function(a,b){return a.due-b.due});
     var vis=leads.filter(function(l){return l.visit&&l.agents.indexOf(me.id)>-1});
     h+='<div class="panel"><h3>Follow-ups due</h3>';
     if(!mine.length)h+='<div class="empty">Nothing due. Open My leads to plan your next calls.</div>';
     else{h+='<div class="scroll"><table><thead><tr><th>Lead</th><th>What to do</th><th>Due</th><th></th></tr></thead><tbody>';
-      mine.forEach(function(f){var l=LD(f.lead);if(!l)return;h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+esc(f.note)+'</td><td>'+(f.due<0?'<span class="pill late">Overdue</span>':'Today')+'</td><td><button class="btn small" data-done="'+f.id+'">Mark done</button></td></tr>'});
+      mine.forEach(function(f){var l=LD(f.lead);if(!l)return;h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(f.note)+'</td><td>'+(f.due<0?'<span class="pill late">Overdue</span>':'Today')+'</td><td><button class="btn small" data-done="'+f.id+'">Mark done</button></td></tr>'});
       h+='</tbody></table></div>'}
     h+='</div><div style="height:16px"></div><div class="panel"><h3>Site visits booked</h3>';
     if(!vis.length)h+='<div class="empty">No visits booked. Open a lead to book one.</div>';
     else{h+='<div class="scroll"><table><thead><tr><th>Lead</th><th>When</th><th>Looking for</th></tr></thead><tbody>';
-      vis.forEach(function(l){h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span></td><td>'+fmt(localDate(l.visit.date))+', '+l.visit.slot+'</td><td>'+esc(l.want)+'</td></tr>'});
+      vis.forEach(function(l){h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+fmt(localDate(l.visit.date))+', '+l.visit.slot+'</td><td>'+esc(l.want)+'</td></tr>'});
       h+='</tbody></table></div>'}
     h+='</div>';
   }
@@ -910,7 +993,7 @@ function drawer(){
   var ce=canEdit(l);
   if(me.role==='loan'&&!ce)return loanDrawer(l);
   var h='<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Lead details"><div class="row" style="justify-content:space-between"><h2>'+esc(l.name)+'</h2><button class="btn small" data-close="1">Close</button></div>'+
-    '<div class="hint">'+esc(l.phone)+' · '+SOURCE[l.source]+' · added '+ago(l.ago).toLowerCase()+'</div>'+
+    '<div class="hint">'+esc(l.phone)+' · '+SOURCE[l.source]+' · added '+ago(l.ago).toLowerCase()+'</div>'+contactBtns(l)+
     '<h4>Details</h4><dl class="kv"><dt>Project</dt><dd>'+(l.project?esc(l.project):'Not given')+'</dd><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd><dt>Status</dt><dd>'+pill(l.status,l.statusOther)+'</dd>'+
     '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given yet')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))+(me.role!=='agent'&&ce?' <button class="btn small" data-unassign="'+l.id+'|'+a+'" aria-label="Take '+esc(uname(a))+' off this lead">Remove</button>':'')}).join('<br>'):'Not given yet')+'</dd></dl>';
   if(me.role==='admin'){
@@ -978,7 +1061,8 @@ function editForm(){
     '<label for="eu_mgr">Reports to (for agents)</label><select id="eu_mgr"'+(a.id===me.id?' disabled':'')+'><option value="">No manager</option>'+mgrs.map(function(u){return '<option value="'+u.id+'"'+(a.manager_id===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</select>'+
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-saveuser="'+a.id+'">Save</button></div></div></aside>';
 }
-function render(){
+function render(){render0();navSync()}
+function render0(){
   var root=document.getElementById('app'),h='';
   if(view==='boot'){root.innerHTML='<div class="auth"><div class="brand">Reja Realty<small>CRM</small></div><p class="hint">Loading…</p></div>';return}
   if(view==='login'||view==='reset'){root.innerHTML=authView();return}
@@ -1001,15 +1085,22 @@ async function enter(){
   flash='';view='boot';render();
   try{
     await loadMe();
+    if(!me&&S){
+      var st='none';try{st=await rpc('my_access_state')}catch(x){}
+      if(st==='none'){view='login';authMode='profile';authErr=false;authMsg='Your email is confirmed. Type your name and make a password to send your request.';render();return}
+      if(st==='approved'){try{await rpc('submit_access_request',{p_name:keep.nm||'New user'});await loadMe()}catch(x){}}
+      else if(st==='pending'){view='blocked';authMsg='Your request is waiting for the admin to approve it. Sign in again after he approves you.';render();return}
+      else if(st==='rejected'){view='blocked';authMsg='The admin did not approve you. You are not allowed to use this app.';render();return}
+    }
     if(!me||!me.active){view='blocked';authMsg=me?'Your account is not active. Ask your admin.':'This account is not set up in the CRM. Ask your admin to approve your email.';render();return}
-    await reload();loadErr='';view='app';tab=tabsFor()[0][0];openLead=null;addOpen=false;editUser=null;startAlerts();
+    await reload();loadErr='';view='app';tab=tabsFor()[0][0];openLead=null;addOpen=false;editUser=null;person='';navSig='';startAlerts();
   }catch(e){view='login';authErr=true;authMsg=friendly(e);S=null}
   render();
 }
 function signOut(){stopAlerts();keep={nm:'',em:''};
   var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];docs=[];loans=[];
   if(t){fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{'apikey':CFG.key,'Authorization':'Bearer '+t}}).catch(function(){})}
-  view='login';authMode='login';authMsg='';render();
+  view='login';authMode='login';authMsg='';navSig='';render();
 }
 async function boot(){
   if(!configured){view='login';render();return}
@@ -1032,7 +1123,9 @@ var H={
   logout:function(){signOut()},
   refresh:function(){act(async function(){},'Up to date.')},
   tab:function(d){flash='';tab=d.tab;openLead=null;editUser=null;confirmRemove=null;render()},
-  open:function(d,t,e){if(e.target.closest('button,select,input,label'))return;flash='';openLead=+d.open;render()},
+  open:function(d,t,e){if(e.target.closest('button,select,input,label,a'))return;flash='';openLead=+d.open;render()},
+  copyphone:function(d,el){var t=d.copyphone;var done=function(){snack('Number copied: +'+t)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText('+'+t).then(done,done)}else{try{var x=document.createElement('textarea');x.value='+'+t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}catch(e){}done()}},
+  resend:function(){A.sendcode()},
   close:function(){flash='';openLead=null;addOpen=false;editUser=null;render()},
   rep:function(d){repPeriod=d.rep;tab='reports';openLead=null;render()},
   addlead:function(){addOpen=true;openLead=null;draft={};render()},
@@ -1166,7 +1259,7 @@ document.addEventListener('submit',function(e){
   e.preventDefault();var f=e.target.getAttribute('data-form');
   if(f&&A[f])A[f]();
 });
-document.addEventListener('change',function(e){var i=e.target.id;if(i==='st'){var w=document.getElementById('sto_wrap');if(w){w.style.display=e.target.value==='other'?'':'none';if(e.target.value==='other'){var x=document.getElementById('sto');if(x)x.focus()}}}else if(i==='flt'){filter=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_from'){expFrom=e.target.value;expSet=true;if(expTo&&expFrom>expTo)expTo=expFrom;render()}else if(i==='exp_to'){expTo=e.target.value;expSet=true;if(expFrom&&expTo<expFrom)expFrom=expTo;render()}});
+document.addEventListener('change',function(e){var i=e.target.id;if(i==='st'){var w=document.getElementById('sto_wrap');if(w){w.style.display=e.target.value==='other'?'':'none';if(e.target.value==='other'){var x=document.getElementById('sto');if(x)x.focus()}}}else if(i==='flt'){filter=e.target.value;render()}else if(i==='prs'){person=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_from'){expFrom=e.target.value;expSet=true;if(expTo&&expFrom>expTo)expTo=expFrom;render()}else if(i==='exp_to'){expTo=e.target.value;expSet=true;if(expFrom&&expTo<expFrom)expFrom=expTo;render()}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&(openLead||addOpen||editUser)){openLead=null;addOpen=false;editUser=null;render()}});
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'&&view==='app'){pollAlerts();checkVisits()}
