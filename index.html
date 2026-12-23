@@ -14,7 +14,14 @@
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">
 <script>try{var _t=localStorage.getItem("rr_theme");if(_t==="light"||_t==="dark")document.documentElement.setAttribute("data-theme",_t);if(localStorage.getItem("rr_size")==="large")document.documentElement.setAttribute("data-size","large")}catch(e){}</script>
-<style>:root{color-scheme:light}html,body{margin:0}body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<style>:root{color-scheme:light}html,body{margin:0}body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.rtags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
+.rtag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;line-height:1.5;white-space:normal}
+.rtag.reg{background:var(--good-bg);color:var(--good)}.rtag.dup{background:var(--bad-bg);color:var(--bad)}.rtag.unc{background:var(--neutral-bg);color:var(--muted);font-weight:500}
+.regrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:8px 0}.regrow b{flex:1 1 100%}.regrow select{flex:1;min-width:130px}
+.brand .lg{width:30px;height:30px;border-radius:8px;vertical-align:middle;margin-right:8px}
+.splash{text-align:center;padding-top:22vh}.splash .brand .lg{display:block;width:84px;height:84px;border-radius:20px;margin:0 auto 14px}.splash .brand{font-size:28px}
+</style>
 <style>
 :root{
   --bg:#f5f6f8; --surface:#ffffff; --ink:#14223b; --muted:#5d6b82; --line:#dfe3ea;
@@ -97,7 +104,8 @@ td .sub{color:var(--muted);font-size:13px;display:block}
 .pill.late{background:var(--bad-bg);color:var(--bad)}
 .assign{display:flex;gap:6px;align-items:center}
 select,input[type=text],input[type=date],textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%}
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin-bottom:12px}.filters select{min-width:0;width:100%}.filters label{margin:0}
+@media(min-width:760px){.filters{display:flex;flex-wrap:wrap;gap:8px 12px}.filters select{width:auto}}
 .empty{padding:28px 16px;color:var(--muted);text-align:center}
 .srch{position:relative;flex:1 1 240px;max-width:420px}.srch input{width:100%;padding:9px 34px 9px 12px;font-size:16px;border-radius:10px}.srch button{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:20px;line-height:1;padding:6px 10px;cursor:pointer;color:var(--muted)}
 .setg{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:14px 16px;margin-bottom:14px}.setg h3{margin:0 0 8px;font-size:18px}
@@ -324,7 +332,7 @@ async function fetchAll(){
   if(!noSnap){
     try{
       var n=await rpc('get_snapshot');
-      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log,n.lead_documents||[],n.loan_cases||[],n.lead_queue||[],n.projects||[]];
+      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log,n.lead_documents||[],n.loan_cases||[],n.lead_queue||[],n.projects||[],n.lead_registrations||[]];
     }catch(e){if(e.status!==404&&!/get_snapshot|schema cache/i.test(e.message||''))throw e;noSnap=true}
   }
   var calls=[rpc('get_people'),q('leads','select=*&order=created_at.desc&limit=1000'),q('lead_agents'),q('lead_notes','select=*&order=created_at.asc&limit=5000'),
@@ -335,6 +343,7 @@ async function fetchAll(){
   calls.push(q('loan_cases','select=*').catch(function(){return []}));
   calls.push(q('lead_queue','select=*').catch(function(){return []}));
   calls.push(q('projects','select=id,name,key&order=name.asc').catch(function(){return []}));
+  calls.push(q('lead_registrations','select=*').catch(function(){return []}));
   return Promise.all(calls);
 }
 async function reload(){
@@ -343,12 +352,13 @@ async function reload(){
   var la={},notes={},bk={},vs={};
   r[2].forEach(function(x){(la[x.lead_id]=la[x.lead_id]||[]).push(x.agent_id)});
   r[3].forEach(function(x){(notes[x.lead_id]=notes[x.lead_id]||[]).push({by:x.user_id,t:fmtT(x.created_at),at:x.created_at,text:x.note})});
-  r[5].forEach(function(b){(bk[b.lead_id]=bk[b.lead_id]||[]).push({id:b.id,kind:b.kind,prop:b.property_text||'Property',date:localDate(b.booking_date),agr:b.agreement_value,sale:b.sale_value,status:b.status,from:b.rebooked_from,by:b.created_by,created:b.created_at})});
+  r[5].forEach(function(b){(bk[b.lead_id]=bk[b.lead_id]||[]).push({id:b.id,kind:b.kind,prop:b.property_text||'Property',date:localDate(b.booking_date),agr:b.agreement_value,sale:b.sale_value,unit:b.unit_no||'',brk:(b.brokerage_pct==null?null:+b.brokerage_pct),status:b.status,from:b.rebooked_from,by:b.created_by,created:b.created_at})});
   visits=r[8].map(function(v){return{id:v.id,lead:v.lead_id,agent:v.agent_id,date:String(v.visit_date).slice(0,10),slot:v.slot,status:v.status,prop:v.property_text||''}});
   var todayS=iso(new Date()),bookedV=visits.filter(function(v){return v.status==='booked'}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
   bookedV.forEach(function(v){var cur=vs[v.lead];if(!cur||(cur.date<todayS&&v.date>=todayS)||(cur.date>=todayS&&v.date>=todayS&&v.date<cur.date)||(cur.date<todayS&&v.date<todayS&&v.date>cur.date))vs[v.lead]={date:v.date,slot:v.slot.charAt(0).toUpperCase()+v.slot.slice(1),status:'booked'}});
+  var rgm={};(r[17]||[]).forEach(function(x){(rgm[x.lead_id]=rgm[x.lead_id]||[]).push({project:x.project,key:x.key,status:x.reg_status})});
   leads=r[1].map(function(l){return{id:l.id,name:l.name,phone:phoneFmt(l.phone),source:l.source,want:l.requirement||'Not given',budget:l.budget_text||'Not given',status:l.status,statusOther:l.status_other||'',mgr:l.manager_id,createdBy:l.created_by,
-    agents:la[l.id]||[],ago:daysAgo(l.created_at),created:l.created_at,rawPhone:l.phone,email:l.email||'',project:l.project||'',repeatNo:l.repeat_no||1,reg:l.reg_status||'unchecked',notes:notes[l.id]||[],bookings:bk[l.id]||[],visit:vs[l.id]||null}});
+    agents:la[l.id]||[],ago:daysAgo(l.created_at),created:l.created_at,rawPhone:l.phone,email:l.email||'',project:l.project||'',repeatNo:l.repeat_no||1,reg:l.reg_status||'unchecked',regs:rgm[l.id]||[],notes:notes[l.id]||[],bookings:bk[l.id]||[],visit:vs[l.id]||null}});
   log=r[4].map(function(a){return{ts:a.created_at,t:fmtT(a.created_at),lead:a.lead_id,user:a.user_id,action:a.action,by:a.by_user}});
   follow=r[7].map(function(f){return{id:f.id,lead:f.lead_id,agent:f.user_id,due:daysFromToday(f.due_at),note:f.note||'',done:f.done}});
   accounts=me.role==='admin'?r[9]:[];
@@ -465,7 +475,7 @@ var A={
 /* ---------- views ---------- */
 function authView(){
   var m=authMsg?'<div class="msg'+(authErr?' err':'')+'" role="status">'+esc(authMsg)+'</div>':'';
-  var h='<div class="auth"><div class="brand">Reja Realty<small>CRM</small></div>';
+  var h='<div class="auth"><div class="brand"><img class="lg" src="icon-192.png" alt="">Reja Realty<small>CRM</small></div>';
   if(!configured)return h+'<h1>Not connected yet</h1><p class="hint">This app needs its Supabase address and key. Ask whoever set it up to add them.</p></div>';
   if(view==='reset'){
     return h+'<h1>Set a new password</h1>'+m+'<form class="form" data-form="newpass"><label for="pw">New password</label><input type="password" id="pw" autocomplete="new-password"><label for="pw2">Type it again</label><input type="password" id="pw2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
@@ -494,7 +504,7 @@ function leadTable(list){
   var h='<div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Status</th><th>Working on it</th><th>Added</th></tr></thead><tbody>';
   list.forEach(function(l){
     var owner=l.agents.length?l.agents.map(uname).map(esc).join(', ')+'<span class="sub">'+(l.agents.length>1?l.agents.length+' agents on this lead':(l.mgr?'under '+esc(uname(l.mgr)):''))+'</span>':(l.mgr?esc(uname(l.mgr))+'<span class="sub">'+(l.mgr===me.id?'Your lead':'handled by the manager himself')+'</span>':(l.createdBy===me.id&&me.role!=='admin'?'<span class="sub">Added by you. Waiting for the admin to assign it.</span>':'<span class="sub">Admin inbox</span>'));
-    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+repTag(l)+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span>'+(l.project?'<span class="sub">Project: '+esc(l.project)+'</span>':'')+'</td><td>'+SOURCE[l.source]+'</td><td>'+pill(l.status,l.statusOther)+(regPill(l)?' '+regPill(l):'')+'</td><td>'+owner+(heldRows(l).length?'<span class="sub">Waiting its turn in '+heldRows(l).map(function(r){return esc(uname(r.user_id))}).join(', ')+'\'s queue</span>':'')+'</td><td>'+ago(l.ago)+'</td></tr>';
+    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+repTag(l)+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span>'+(l.project?'<span class="sub">Project: '+esc(l.project)+'</span>':'')+'</td><td>'+SOURCE[l.source]+'</td><td>'+pill(l.status,l.statusOther)+regPill(l)+'</td><td>'+owner+(heldRows(l).length?'<span class="sub">Waiting its turn in '+heldRows(l).map(function(r){return esc(uname(r.user_id))}).join(', ')+'\'s queue</span>':'')+'</td><td>'+ago(l.ago)+'</td></tr>';
   });
   return h+'</tbody></table></div>';
 }
@@ -505,20 +515,20 @@ function inboxTable(list){
   var mgrs=admin?users.filter(function(u){return u.role==='manager'&&u.active}):[];
   if(!ags.length&&!mgrs.length){
     var h0='<p class="hint" style="padding:10px 14px 0;margin:0"><b>'+(admin?'No managers or agents have joined yet. Approve their emails under Team. Until then, leads wait here.':'You have no agents yet, so these leads are yours to work. Tap a lead to open it. Ask the admin to add agents if you want to share leads.')+'</b></p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th></tr></thead><tbody>';
-    list.forEach(function(l){h0+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+'</td><td>'+ago(l.ago)+'</td></tr>'});
+    list.forEach(function(l){h0+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+regPill(l)+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+'</td><td>'+ago(l.ago)+'</td></tr>'});
     return h0+'</tbody></table></div>';
   }
   var h='<p class="hint" style="padding:10px 14px 0;margin:0">'+(admin?'Tick a manager, one or more agents, or both. A manager can work the lead himself or give it to his own agents.':'Tick one or more of your agents.')+'</p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th><th>Give to</th></tr></thead><tbody>';
   list.forEach(function(l){
     var boxes=mgrs.map(function(u){return '<label class="chk"><input type="checkbox" data-mg="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+' <span class="sub" style="display:inline">(manager)</span></label>'}).join('')+
       ags.map(function(u){return '<label class="chk"><input type="checkbox" data-ag="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+(u.role==='loan'?' <span class="sub" style="display:inline">(loan manager)</span>':'')+'</label>'}).join('');
-    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+(l.createdBy?'<span class="sub">Added by '+esc(uname(l.createdBy))+'</span>':'')+'</td><td>'+ago(l.ago)+'</td>'+
+    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+regPill(l)+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+(l.createdBy?'<span class="sub">Added by '+esc(uname(l.createdBy))+'</span>':'')+'</td><td>'+ago(l.ago)+'</td>'+
       '<td><div class="chks">'+boxes+'</div><div class="assign"><button class="btn primary small" data-assign="'+l.id+'">Assign</button></div></td></tr>';
   });
   return h+'</tbody></table></div>';
 }
 
-var query='',setMsg='',setErr=false,regf='all',queueRows=[],projects=[];
+var bkPeriod='all',query='',setMsg='',setErr=false,regf='all',queueRows=[],projects=[];
 function digitsOnly(x){return String(x||'').replace(/\D/g,'')}
 function matchesQuery(l){
   var t=query.trim();if(!t)return true;
@@ -530,7 +540,7 @@ function matchesQuery(l){
 }
 function leadListHtml(){
   var base=personLeads(filter==='all'?leads:leads.filter(function(l){return l.status===filter}));
-  if(regf!=='all')base=base.filter(function(l){return l.reg===regf});
+  if(regf!=='all')base=base.filter(function(l){return regMatch(l,regf)});
   var list=base.filter(matchesQuery);
   var h='';
   if(query.trim())h+='<p class="hint" style="padding:10px 14px 0;margin:0">'+list.length+' found for "'+esc(query.trim())+'"</p>';
@@ -558,7 +568,7 @@ function settingsBody(){
   h+='<div class="setg"><h3>Alerts and alarm</h3><p class="hint" style="margin:0 0 8px">Alerts and the visit alarm work while the CRM is open on your phone, even if the screen is minimised.</p><div class="row">'+
     (nt==='default'?'<button class="btn" data-alerts="1">Turn on phone alerts</button>':'')+'<button class="btn" data-testalarm="1">Test alarm sound</button></div>'+(nt==='denied'?'<p class="hint">Phone alerts are blocked in your browser settings for this site.</p>':'')+'</div>';
   h+='<div class="setg"><h3>Change password</h3>'+(setMsg?'<div class="msg'+(setErr?' err':'')+'" role="status">'+esc(setMsg)+'</div>':'')+'<form class="form" data-form="changepw"><label for="cp1">New password (8 or more characters)</label><input type="password" id="cp1" autocomplete="new-password"><label for="cp2">Type it again</label><input type="password" id="cp2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
-  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 19.</p></div>';
+  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 20.</p></div>';
   h+='<div class="setg"><div class="row"><button class="btn danger" data-logout="1">Sign out</button></div></div>';
   return h;
 }
@@ -567,18 +577,31 @@ function keyOf(t){var k=String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');ret
 function nice(t){t=String(t||'').replace(/\s+/g,' ').trim();return t===t.toLowerCase()?t.replace(/(^|[^A-Za-z0-9])([a-z])/g,function(m,a,b){return a+b.toUpperCase()}):t}
 function projSug(text){
   var t=String(text||'').trim(),h='';
-  if(!t){
-    var rec=projects.slice().sort(function(a,b){return b.id-a.id}).slice(0,8);
-    return rec.length?'<p class="hint" style="margin:0 0 6px">Saved projects. Tap one, or type a new one.</p>'+rec.map(function(p){return '<button type="button" class="chip" data-pick="'+esc(p.name)+'">'+esc(p.name)+'</button>'}).join(''):'<p class="hint">No project is saved yet. The first one you type will be saved for everyone.</p>';
-  }
+  if(!t)return '';
   var k=keyOf(t),exact=projects.filter(function(p){return p.key===k})[0];
-  var ms=projects.filter(function(p){return p!==exact&&p.key.indexOf(k)>-1}).sort(function(a,b){return (a.key.indexOf(k)===0?0:1)-(b.key.indexOf(k)===0?0:1)||a.name.localeCompare(b.name)}).slice(0,6);
+  var ms=projects.filter(function(p){return p!==exact&&p.key.indexOf(k)>-1}).sort(function(a,b){return (a.key.indexOf(k)===0?0:1)-(b.key.indexOf(k)===0?0:1)||a.name.localeCompare(b.name)}).slice(0,3);
   if(exact)h+='<div class="pmatch ok">This project is already saved as <b>'+esc(exact.name)+'</b>. That spelling will be used.</div>';
   else h+='<div class="pmatch new">New project. It will be saved as <b>'+esc(nice(t))+'</b> for everyone.</div>';
   if(ms.length)h+='<p class="hint" style="margin:0 0 6px">'+(exact?'Similar':'Did you mean')+':</p>'+ms.map(function(p){return '<button type="button" class="chip" data-pick="'+esc(p.name)+'">'+esc(p.name)+'</button>'}).join('');
   return h;
 }
-function regPill(l){return l.reg==='registered'?'<span class="pill" data-s="closed_won">Registered</span>':(l.reg==='duplicate'?'<span class="pill" data-s="closed_lost">Duplicate</span>':'')}
+function regPill(l){
+  var rs=l.regs||[];
+  if(!rs.length)return '<div class="rtags"><span class="rtag unc">Registration not checked</span></div>';
+  return '<div class="rtags">'+rs.map(function(r){var c=r.status==='registered'?'reg':(r.status==='duplicate'?'dup':'unc'),w=r.status==='registered'?'Registered':(r.status==='duplicate'?'Duplicate':'Not checked');return '<span class="rtag '+c+'">'+w+' · '+esc(r.project)+'</span>'}).join('')+'</div>';
+}
+function regMatch(l,f){var rs=l.regs||[];if(f==='registered')return rs.some(function(r){return r.status==='registered'});if(f==='duplicate')return rs.some(function(r){return r.status==='duplicate'});return !rs.some(function(r){return r.status!=='unchecked'})}
+function projPick(id,v){return '<select id="'+id+'_sel" aria-label="Saved projects"><option value="">Choose a saved project…</option>'+projects.slice().sort(function(a,b){return a.name.localeCompare(b.name)}).map(function(p){return '<option value="'+esc(p.name)+'"'+(keyOf(v)===p.key?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select><input type="text" id="'+id+'" autocomplete="off" placeholder="Or type a new project name" value="'+esc(v||'')+'" style="margin-top:6px">'}
+function regSection(l){
+  var rs=l.regs||[],has={};rs.forEach(function(r){has[r.key]=1});
+  var opt=function(cur){return [['unchecked','Not checked yet'],['registered','Registered'],['duplicate','Duplicate']].map(function(o){return '<option value="'+o[0]+'"'+(cur===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')};
+  var h='<div class="sec" id="s_reg"><h4>Lead registration</h4><p class="hint" style="margin:0 0 8px">A customer may visit several projects. Mark each project as Registered or Duplicate here. Add as many projects as you need.</p>';
+  if(!rs.length)h+='<p class="hint" style="margin:0">No project added yet.</p>';
+  rs.forEach(function(r){h+='<div class="regrow"><b>'+esc(r.project)+'</b><select data-regsel="'+esc(r.project)+'" aria-label="Registration for '+esc(r.project)+'">'+opt(r.status)+'</select><button class="btn small danger" data-regdel="'+esc(r.project)+'">Remove</button></div>'});
+  var pre=(l.project&&!has[keyOf(l.project)])?l.project:'';
+  h+='<div class="form" style="margin-top:10px"><label for="rg_p_sel">Add a project</label>'+projPick('rg_p',pre)+'<label for="rg_s">Registration</label><select id="rg_s">'+opt('unchecked')+'</select><div class="row" style="margin-top:10px"><button class="btn primary" data-addreg="'+l.id+'">Add project</button></div></div></div>';
+  return h;
+}
 var REGW={unchecked:'Not checked yet',registered:'Registered',duplicate:'Duplicate'};
 function heldRows(l){return queueRows.filter(function(r){return r.lead_id===l.id&&r.held})}
 function myQueued(){return queueRows.filter(function(r){return r.user_id===me.id&&r.held}).length}
@@ -700,14 +723,24 @@ function reportAlert(){
   if(tm.getDate()===1)h+='<div class="alert"><span><b>Your monthly report is ready.</b> The month is ending.</span><button class="btn primary small" data-rep="month">View monthly report</button></div>';
   return h;
 }
+function inPeriod(d,p){
+  if(p==='all')return true;var n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),from,to;
+  if(p==='week'){from=new Date(a);from.setDate(a.getDate()-((a.getDay()+6)%7));to=new Date(from);to.setDate(from.getDate()+7)}
+  else if(p==='month'){from=new Date(a.getFullYear(),a.getMonth(),1);to=new Date(a.getFullYear(),a.getMonth()+1,1)}
+  else{from=new Date(a.getFullYear(),0,1);to=new Date(a.getFullYear()+1,0,1)}
+  return d>=from&&d<to;
+}
+function periodBar(){return '<div class="row" style="margin-bottom:12px;align-items:center"><label class="hint" for="bkp" style="margin:0">Show</label><select id="bkp" style="max-width:220px">'+[['all','All time'],['week','This week'],['month','This month'],['year','This year']].map(function(o){return '<option value="'+o[0]+'"'+(bkPeriod===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>'}
 function bookingTab(kind){
   var word=kind==='booking'?'Booking':'Rebooking';
   var rows=leads.filter(function(l){return l.status===kind&&matchesQuery(l)}).map(function(l){var bs=l.bookings.filter(function(b){return b.kind===kind&&b.status==='active'});return{l:l,b:bs[bs.length-1]||null}});
+  if(bkPeriod!=='all')rows=rows.filter(function(r){return r.b&&inPeriod(r.b.date,bkPeriod)});
   var sa=0,ss=0;rows.forEach(function(r){if(r.b){sa+=r.b.agr||0;ss+=r.b.sale||0}});
-  var h='<div class="stats"><div class="stat"><b>'+rows.length+'</b><span>Leads at '+word+'</span></div><div class="stat"><b>'+inr(sa)+'</b><span>Agreement value</span></div><div class="stat"><b>'+inr(ss)+'</b><span>Sale value</span></div></div><div class="panel"><h3>'+word+'s</h3>';
-  if(!rows.length)h+='<div class="empty">No leads at '+word+' yet. Change a lead\'s status to '+word+', or save a '+word.toLowerCase()+' inside the lead.</div>';
-  else{h+='<div class="scroll"><table><thead><tr><th>Lead</th><th>Property</th><th>Date</th><th>Agreement value</th><th>Sale value</th><th>Documents</th><th>Agents</th></tr></thead><tbody>';
-    rows.forEach(function(r){var b=r.b;h+='<tr class="click" data-open="'+r.l.id+'"><td><b>'+esc(r.l.name)+'</b><span class="sub">'+esc(r.l.phone)+'</span></td><td>'+(b?esc(b.prop):'<span class="sub">Details not added yet</span>')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+(docsOf(r.l.id).length||'<span class="sub">None</span>')+'</td><td>'+(r.l.agents.map(uname).map(esc).join(', ')||'<span class="sub">Not given yet</span>')+'</td></tr>'});
+  var h=periodBar()+'<div class="stats"><div class="stat"><b>'+rows.length+'</b><span>Leads at '+word+'</span></div><div class="stat"><b>'+inr(sa)+'</b><span>Agreement value</span></div><div class="stat"><b>'+inr(ss)+'</b><span>Sale value</span></div></div><div class="panel"><h3>'+word+'s</h3>';
+  if(!rows.length&&bkPeriod!=='all')h+='<div class="empty">No '+word.toLowerCase()+'s in this period. Choose All time to see everything.</div>';
+  else if(!rows.length)h+='<div class="empty">No leads at '+word+' yet. Change a lead\'s status to '+word+', or save a '+word.toLowerCase()+' inside the lead.</div>';
+  else{h+='<div class="scroll"><table><thead><tr><th>Lead</th><th>Property</th><th>Unit no.</th><th>Date</th><th>Agreement value</th><th>Sale value</th><th>Brokerage</th><th>Documents</th><th>Agents</th></tr></thead><tbody>';
+    rows.forEach(function(r){var b=r.b;h+='<tr class="click" data-open="'+r.l.id+'"><td><b>'+esc(r.l.name)+'</b><span class="sub">'+esc(r.l.phone)+'</span></td><td>'+(b?esc(b.prop):'<span class="sub">Details not added yet</span>')+'</td><td>'+(b?esc(b.unit||''):'')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+(b&&b.brk!=null?b.brk+'%':'')+'</td><td>'+(docsOf(r.l.id).length||'<span class="sub">None</span>')+'</td><td>'+(r.l.agents.map(uname).map(esc).join(', ')||'<span class="sub">Not given yet</span>')+'</td></tr>'});
     h+='</tbody></table></div><p class="hint" style="padding:8px 14px;margin:0">A lead appears here as soon as its status is '+word+'. A rebooking cancels the booking it replaces.</p>'}
   return h+'</div>';
 }
@@ -850,7 +883,7 @@ function loanDrawer(l){
   var h='<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Customer details"><div class="row" style="justify-content:space-between"><h2>'+esc(l.name)+'</h2><button class="btn small" data-close="1">Close</button></div>'+
     '<div class="hint">'+esc(l.phone)+'</div><p>'+pill(l.status,l.statusOther)+'</p>'+
     '<h4>Customer</h4><dl class="kv"><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd><dt>Source</dt><dd>'+esc(SOURCE[l.source]||l.source)+'</dd><dt>Project</dt><dd>'+esc(b?b.prop:(l.project||'Not given'))+'</dd>'+
-    (b?'<dt>Booked on</dt><dd>'+fmt(b.date)+'</dd><dt>Agreement value</dt><dd>'+inr(b.agr)+'</dd><dt>Sale value</dt><dd>'+inr(b.sale)+'</dd>':'')+
+    (b?'<dt>Booked on</dt><dd>'+fmt(b.date)+'</dd><dt>Agreement value</dt><dd>'+inr(b.agr)+'</dd><dt>Sale value</dt><dd>'+inr(b.sale)+'</dd>'+(b.unit?'<dt>Unit no.</dt><dd>'+esc(b.unit)+'</dd>':'')+(b.brk!=null?'<dt>Brokerage</dt><dd>'+b.brk+'%</dd>':''):'')+
     '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))}).join(', '):'Not given')+'</dd></dl>';
   if(b)h+=loanForm(l)+docsBox(l,false,'loan');
   else h+='<p class="hint">The loan section opens when this customer\'s booking is complete.</p>';
@@ -1051,8 +1084,8 @@ function leadSheets(list){
   });
   var N=[['Customer','Phone','Date','Time','Written by','Note / feedback']];
   list.forEach(function(l){l.notes.slice().sort(function(a,b){return String(a.at)<String(b.at)?-1:1}).forEach(function(n){N.push([l.name,String(l.rawPhone||l.phone||''),ddmmyyyy(n.at),timeStr(n.at),uname(n.by),n.text])})});
-  var B=[['Customer','Phone','Type','Property','Booking date','Agreement value','Sale value','Status','Agents','Saved by','Saved on']];
-  list.forEach(function(l){l.bookings.forEach(function(b){B.push([l.name,String(l.rawPhone||l.phone||''),b.kind==='rebooking'?'Rebooking':'Booking',b.prop,fmtD(iso(b.date)),numOrBlank(b.agr),numOrBlank(b.sale),b.status==='active'?'Active':'Cancelled',l.agents.map(uname).join(', '),uname(b.by),b.created?ddmmyyyy(b.created):''])})});
+  var B=[['Customer','Phone','Type','Property','Unit no.','Booking date','Agreement value','Sale value','Brokerage %','Status','Agents','Saved by','Saved on']];
+  list.forEach(function(l){l.bookings.forEach(function(b){B.push([l.name,String(l.rawPhone||l.phone||''),b.kind==='rebooking'?'Rebooking':'Booking',b.prop,b.unit||'',fmtD(iso(b.date)),numOrBlank(b.agr),numOrBlank(b.sale),b.brk==null?'':b.brk,b.status==='active'?'Active':'Cancelled',l.agents.map(uname).join(', '),uname(b.by),b.created?ddmmyyyy(b.created):''])})});
   var V=[['Customer','Phone','Project','Visit date','Slot','Agent','Status']];
   visits.forEach(function(v){var l=LD(v.lead);if(!l||!ids[l.id])return;V.push([l.name,String(l.rawPhone||l.phone||''),v.prop,fmtD(v.date),v.slot.charAt(0).toUpperCase()+v.slot.slice(1),uname(v.agent),{booked:'Booked',done:'Visited',missed:'Missed',cancelled:'Cancelled'}[v.status]])});
   var O=[['Customer','Phone','Project','Agreement value','Sale value','Loan needed','Bank','Loan amount','Loan status','Note','Updated by','Updated on','Loan documents']];
@@ -1167,7 +1200,7 @@ function drawer(){
   /* where it stands */
   var nf=nextFollow(l),lastN=l.notes.length?l.notes[l.notes.length-1]:null,ab=activeB(l);
   h+='<div class="sec" id="s_stand"><h4>Where this lead stands</h4><dl class="stand">'+
-    '<dt>Status</dt><dd>'+pill(l.status,l.statusOther)+(regPill(l)?' '+regPill(l):'')+'</dd>'+
+    '<dt>Status</dt><dd>'+pill(l.status,l.statusOther)+'</dd>'+
     '<dt>Project</dt><dd>'+(l.project?'<b>'+esc(l.project)+'</b>':'Not given')+'</dd>'+(l.repeatNo>1?'<dt>Customer</dt><dd><b>'+ordinal(l.repeatNo)+' lead</b> from this customer</dd>':'')+
     '<dt>Follow-up</dt><dd>'+(nf?'<b>'+esc(nf.note||'Follow up')+'</b><br>'+esc(dueWord(nf.due)):'None set')+'</dd>'+
     '<dt>Site visit</dt><dd>'+(l.visit?fmt(localDate(l.visit.date))+', '+l.visit.slot:'None booked')+'</dd>'+
@@ -1175,9 +1208,9 @@ function drawer(){
     '<dt>Booking</dt><dd>'+(ab.length?esc(ab[ab.length-1].prop)+' · Sale '+inr(ab[ab.length-1].sale):'Not booked')+'</dd></dl></div>';
   var sib=leads.filter(function(x){return x.id!==l.id&&x.rawPhone===l.rawPhone});
   if(sib.length||l.repeatNo>1)h+='<div class="sec"><h4>Same customer <span class="cnt">'+(sib.length+1)+' leads</span></h4>'+(sib.length?sib.map(function(x){return '<button type="button" class="chip" data-open="'+x.id+'">'+esc(x.name)+(x.project?' · '+esc(x.project):'')+' · '+esc(STATUS[x.status]||x.status)+'</button>'}).join(''):'')+(l.repeatNo>1&&sib.length<l.repeatNo-1?'<p class="hint" style="margin-top:4px">Some of this customer\'s other leads are with other people.</p>':'')+'</div>';
-  h+='<div class="jump" role="navigation" aria-label="Jump to"><button type="button" data-jump="s_notes">Notes</button><button type="button" data-jump="s_follow">Follow-ups</button><button type="button" data-jump="s_visits">Visits</button><button type="button" data-jump="s_book">Bookings</button><button type="button" data-jump="s_hist">History</button>'+(ce?'<button type="button" data-jump="s_upd">Update</button>':'')+'</div>';
+  h+='<div class="jump" role="navigation" aria-label="Jump to"><button type="button" data-jump="s_notes">Notes</button><button type="button" data-jump="s_follow">Follow-ups</button><button type="button" data-jump="s_visits">Visits</button><button type="button" data-jump="s_book">Bookings</button><button type="button" data-jump="s_hist">History</button>'+(ce?'<button type="button" data-jump="s_reg">Registration</button>':'')+(ce?'<button type="button" data-jump="s_upd">Update</button>':'')+'</div>';
   h+='<div class="sec"><h4>Details</h4><dl class="kv"><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd>'+
-    '<dt>Registration</dt><dd>'+esc(REGW[l.reg]||l.reg)+'</dd>'+
+    '<dt>Registration</dt><dd>'+regPill(l)+'</dd>'+
     '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given yet')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))+(me.role!=='agent'&&me.role!=='manager'&&ce?' <button class="btn small" data-unassign="'+l.id+'|'+a+'" aria-label="Take '+esc(uname(a))+' off this lead">Remove</button>':'')}).join('<br>'):'Not given yet')+'</dd></dl></div>';
   var hr=heldRows(l);
   if(hr.length&&(me.role==='admin'||me.role==='manager'))h+='<div class="sec"><h4>Waiting its turn</h4>'+hr.map(function(r){return '<div class="row" style="justify-content:space-between;margin:4px 0"><span>In <b>'+esc(uname(r.user_id))+'</b>\'s queue. It opens when he gives feedback on his current lead.</span>'+(me.role==='admin'?'<button class="btn small" data-release="'+l.id+'|'+r.user_id+'">Release now</button>':'')+'</div>'}).join('')+'</div>';
@@ -1211,7 +1244,7 @@ function drawer(){
   /* bookings */
   h+='<div class="sec" id="s_book"><h4>Bookings <span class="cnt">'+l.bookings.length+'</span></h4>';
   if(!l.bookings.length)h+='<p class="hint">No booking yet.</p>';
-  l.bookings.forEach(function(b){h+='<div class="note">'+(b.kind==='rebooking'?'Rebooking':'Booking')+': '+esc(b.prop)+' <span class="pill" data-s="'+(b.status==='active'?'closed_won':'closed_lost')+'">'+(b.status==='active'?'Active':'Cancelled')+'</span><small>Agreement '+inr(b.agr)+' · Sale '+inr(b.sale)+' · '+fmt(b.date)+'</small></div>'});
+  l.bookings.forEach(function(b){h+='<div class="note">'+(b.kind==='rebooking'?'Rebooking':'Booking')+': '+esc(b.prop)+' <span class="pill" data-s="'+(b.status==='active'?'closed_won':'closed_lost')+'">'+(b.status==='active'?'Active':'Cancelled')+'</span><small>'+(b.unit?'Unit '+esc(b.unit)+' · ':'')+'Agreement '+inr(b.agr)+' · Sale '+inr(b.sale)+(b.brk!=null?' · Brokerage '+b.brk+'%':'')+' · '+fmt(b.date)+'</small></div>'});
   h+='</div>';
   if(me.role!=='loan')h+=docsBox(l,ce,'booking');
   if((me.role==='admin'||me.role==='loan')&&activeB(l).length){h+=loanForm(l)+docsBox(l,ce,'loan')}
@@ -1222,12 +1255,12 @@ function drawer(){
   h+='</div>';
   if(!ce)return h+'<p class="hint" style="margin-top:14px">'+(l.createdBy===me.id?'You added this lead. It is waiting for the admin to give it to an agent. You can see it, but only the admin can assign it.':'You can view this lead but not change it.')+'</p></aside>';
   var open=l.bookings.filter(function(b){return b.status==='active'}),sv=secVis(l.status),lockP=!!l.project&&me.role!=='admin';
+  h+=regSection(l);
   h+='<div class="sec" id="s_upd"><h4>Update this lead</h4><div class="form">'+
     '<p class="hint" style="margin:0 0 6px">Fill in whatever changed, then tap Submit once at the bottom. Only the parts that fit the chosen status are shown.</p>'+
     '<label for="dp">Project name'+(l.project?'':' <span class="req">*</span>')+'</label>'+
-    (lockP?'<input type="text" id="dp" value="'+esc(l.project)+'" readonly class="ro"><p class="hint">The project name is locked once it is saved. Only the admin can change it.</p>':'<input type="text" id="dp" autocomplete="off" value="'+esc(l.project)+'" placeholder="For example Brigade Horizon"><div class="psug" id="psug_dp">'+projSug(l.project)+'</div>')+
+    (lockP?'<input type="text" id="dp" value="'+esc(l.project)+'" readonly class="ro"><p class="hint">The project name is locked once it is saved. Only the admin can change it.</p>':projPick('dp',l.project)+'<div class="psug" id="psug_dp">'+projSug(l.project)+'</div>')+
     '<label for="de">Email</label><input type="email" id="de" value="'+esc(l.email)+'">'+
-    '<label for="rgs">Registration</label><select id="rgs"><option value="unchecked"'+(l.reg==='unchecked'?' selected':'')+'>Not checked yet</option><option value="registered"'+(l.reg==='registered'?' selected':'')+'>Registered</option><option value="duplicate"'+(l.reg==='duplicate'?' selected':'')+'>Duplicate</option></select>'+
     '<label for="st">Status</label><select id="st">'+Object.keys(STATUS).map(function(k){return '<option value="'+k+'"'+(l.status===k?' selected':'')+'>'+STATUS[k]+'</option>'}).join('')+'</select>'+
     '<div id="sto_wrap" style="'+(l.status==='other'?'':'display:none;')+'margin-top:6px"><input type="text" id="sto" maxlength="60" value="'+esc(l.statusOther||'')+'" placeholder="Type the reason, for example Wrong number" aria-label="What does Other mean"></div>'+
     '<label for="nt">Note (feedback from the customer)</label><textarea id="nt" rows="3" placeholder="What did the customer say?"></textarea>'+
@@ -1237,6 +1270,7 @@ function drawer(){
     (open.length?'<select id="bf" aria-label="Replaces which booking"><option value="">Replaces…</option>'+open.map(function(b){return '<option value="'+b.id+'">'+esc(b.prop)+'</option>'}).join('')+'</select>':'')+
     '<input type="text" id="bp" placeholder="Property or project" value="'+esc(l.project)+'"'+(l.project?' readonly class="ro"':'')+' aria-label="Property"><input type="date" id="bd" aria-label="Booking date" value="'+iso(new Date())+'"></div>'+
     '<div class="row" style="margin-top:6px"><input type="text" id="ba" placeholder="Agreement value ₹" inputmode="numeric" aria-label="Agreement value"><input type="text" id="bs" placeholder="Sale value ₹" inputmode="numeric" aria-label="Sale value"></div>'+
+    '<div class="row" style="margin-top:6px"><input type="text" id="bu" placeholder="Unit number" aria-label="Unit number" maxlength="40"><input type="text" id="bkr" placeholder="Brokerage %" inputmode="decimal" aria-label="Brokerage percent"></div>'+
     '<p class="hint">A rebooking cancels the booking it replaces. Once the lead is at Booking, managers upload the customer\'s documents in the Booking documents box above.</p></div>'+
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-submitlead="'+l.id+'">Submit</button></div></div></div>'+(me.role==='admin'?'<div class="sec"><h4>Delete this lead</h4><p class="hint" style="margin:0 0 10px">Removes this lead for good, with its notes, visits, bookings, loan details and documents. Download your data first if you may need it.</p><button class="btn danger" data-dellead="'+l.id+'">Delete lead</button></div>':'')+'</aside>';
   return h;
@@ -1305,16 +1339,26 @@ function pasteListHtml(){
   h+='<div class="row" style="margin-top:10px"><button class="btn primary" data-addmany="1"'+(n?'':' disabled')+'>Add '+n+' lead'+(n===1?'':'s')+'</button><button class="btn" data-clearpaste="1">Cancel</button></div></div>';
   return h;
 }
+function assignPick(cur){
+  var mg=users.filter(function(u){return u.role==='manager'&&u.active}),ag=users.filter(function(u){return u.role==='agent'&&u.active}),ln=users.filter(function(u){return u.role==='loan'&&u.active});
+  var og=function(t,L,pre){return L.length?'<optgroup label="'+t+'">'+L.map(function(u){var v=pre+u.id;return '<option value="'+v+'"'+(cur===v?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</optgroup>':''};
+  return '<label for="al_assign">Give this lead to (optional)</label><select id="al_assign"><option value="">Keep in my inbox</option>'+og('Managers',mg,'m:')+og('Agents',ag,'a:')+og('Loan managers',ln,'a:')+'</select>';
+}
+async function giveTo(id,who){
+  if(!who)return;var a=who.split(':');
+  if(a[0]==='m')await rpc('assign_manager',{p_lead:id,p_manager:a[1]});else await rpc('assign_lead',{p_lead:id,p_agents:[a[1]]});
+}
 function addForm(){
   var d=draft;
   return '<div class="shade" data-close="1"></div><aside class="drawer" role="dialog" aria-label="Add a lead"><div class="row" style="justify-content:space-between"><h2>Add a lead</h2><button class="btn small" data-close="1">Close</button></div>'+flashBox()+
-    '<p class="hint">'+(me.role==='manager'?'This lead will be yours. You can work on it and add notes, like any other lead.':'The new lead goes to the admin inbox. Only the admin can give it to agents.')+'</p>'+
+    '<p class="hint">'+(me.role==='manager'?'This lead will be yours. You can work on it and add notes, like any other lead.':(me.role==='admin'?'Give the lead to someone below, or leave it in your inbox.':'The new lead goes to the admin inbox. Only the admin can give it to agents.'))+'</p>'+
     '<div class="sec"><h4>Paste a WhatsApp message</h4><p class="hint" style="margin:0 0 8px">Paste the lead (or many leads) exactly as your manager sent it. Name, mobile, email, project and budget are filled in for you.</p><textarea id="pastebox" style="width:100%" rows="4" placeholder="Priyanka Sahoo&#10;+91 93371 40206&#10;Ajmera Lakeside Paradise">'+esc(d._paste||'')+'</textarea><div class="row" style="margin-top:8px"><button class="btn" data-readpaste="1">Read the message</button></div></div>'+pasteListHtml()+
     '<div class="form"><label for="al_name">Name <span class="req">*</span></label><input type="text" id="al_name" value="'+esc(d.name||'')+'">'+
     '<label for="al_phone">Mobile number <span class="req">*</span></label><input type="text" id="al_phone" inputmode="numeric" placeholder="10 digits" value="'+esc(d.phone||'')+'"><div id="cust_hint" aria-live="polite">'+'</div>'+
     '<label for="al_src">Where did the lead come from?</label><select id="al_src">'+SRC_ORDER.map(function(k){return '<option value="'+k+'"'+((d.src||'phone')===k?' selected':'')+'>'+SOURCE[k]+'</option>'}).join('')+'</select>'+
     '<label for="al_email">Email (optional)</label><input type="email" id="al_email" value="'+esc(d.email||'')+'">'+
-    '<label for="al_project">Project name <span class="req">*</span></label><input type="text" id="al_project" autocomplete="off" placeholder="For example Brigade Horizon" value="'+esc(d.project||'')+'"><div class="psug" id="psug_al_project">'+projSug(d.project||'')+'</div>'+
+    '<label for="al_project">Project name <span class="req">*</span></label>'+projPick('al_project',d.project||'')+'<div class="psug" id="psug_al_project">'+projSug(d.project||'')+'</div>'+
+    (me.role==='admin'?assignPick(d.assign||''):'')+
     '<label for="al_want">Looking for</label><input type="text" id="al_want" placeholder="For example 3 BHK, Whitefield" value="'+esc(d.want||'')+'">'+
     '<label for="al_budget">Budget</label><input type="text" id="al_budget" placeholder="For example 1.2 to 1.5 Cr" value="'+esc(d.budget||'')+'">'+
     '<label for="al_note">Note</label><textarea id="al_note" rows="3">'+esc(d.note||'')+'</textarea>'+
@@ -1332,10 +1376,10 @@ function editForm(){
 function render(){render0();navSync()}
 function render0(){
   var root=document.getElementById('app'),h='';
-  if(view==='boot'){root.innerHTML='<div class="auth"><div class="brand">Reja Realty<small>CRM</small></div><p class="hint">Loading…</p></div>';return}
+  if(view==='boot'){root.innerHTML='<div class="auth splash"><div class="brand"><img class="lg" src="icon-192.png" alt="">Reja Realty<small>CRM</small></div><p class="hint">Loading…</p></div>';return}
   if(view==='login'||view==='reset'){root.innerHTML=authView();return}
-  if(view==='blocked'){root.innerHTML='<div class="auth"><div class="brand">Reja Realty<small>CRM</small></div><h1>No access</h1><p class="hint">'+esc(authMsg||'Your account is not active. Ask your admin.')+'</p><button class="btn" data-logout="1">Sign out</button></div>';return}
-  h+='<div class="top"><div class="brand">Reja Realty<small>CRM</small></div><div class="who"><span>'+esc(me.name)+'</span><span class="role">'+(ROLEWORD[me.role]||me.role).toLowerCase()+'</span>'+'<button class="btn small" data-tab="settings">Settings</button></div></div>';
+  if(view==='blocked'){root.innerHTML='<div class="auth"><div class="brand"><img class="lg" src="icon-192.png" alt="">Reja Realty<small>CRM</small></div><h1>No access</h1><p class="hint">'+esc(authMsg||'Your account is not active. Ask your admin.')+'</p><button class="btn" data-logout="1">Sign out</button></div>';return}
+  h+='<div class="top"><div class="brand"><img class="lg" src="icon-192.png" alt="">Reja Realty<small>CRM</small></div><div class="who"><span>'+esc(me.name)+'</span><span class="role">'+(ROLEWORD[me.role]||me.role).toLowerCase()+'</span>'+'<button class="btn small" data-tab="settings">Settings</button></div></div>';
   if(tab!=='settings')h+='<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="btn primary" data-addlead="1">+ Add lead</button></div>';
   if(loadErr)h+='<div class="msg err" role="status">'+esc(loadErr)+'</div>';
   if(flash&&!(addOpen||openLead))h+='<div class="msg'+(flashErr?' err':'')+'" role="status">'+esc(flash)+'</div>';
@@ -1416,20 +1460,26 @@ var H={
     if(!txt.trim()){say('Paste the WhatsApp message first.',true);return render()}
     if(!L.length){pasteList=null;say('No mobile number found in that message. Check it, or fill the form below by hand.',true);draft.name=val('al_name');return render()}
     if(L.length===1){
-      var x=L[0];pasteList=null;draft={name:x.name,phone:x.phone,src:draft.src||'phone',email:x.email,project:x.project,want:x.want,budget:x.budget,note:x.note};
+      var x=L[0];pasteList=null;draft={assign:val('al_assign'),name:x.name,phone:x.phone,src:draft.src||'phone',email:x.email,project:x.project,want:x.want,budget:x.budget,note:x.note};
       say('Filled from the message. Check the details, then tap Add lead.'+(x.project?'':' The project name is missing: type it.'));render();custLookup();return;
     }
     pasteList=L.map(function(x){x.on=true;return x});
     say(L.length+' leads found.'+(pasteSkipped?' '+pasteSkipped+' part(s) had no mobile number and were skipped.':''));render();
   },
+  addreg:function(d){
+    var pr=val('rg_p').trim(),st=val('rg_s')||'unchecked',id=+d.addreg;
+    if(!pr){say('Choose a saved project or type the project name.',true);return render()}
+    act(function(){return rpc('set_registration',{p_lead:id,p_project:pr,p_status:st})},'Project added to the registration list.');
+  },
+  regdel:function(d){var id=openLead,pr=d.regdel;act(function(){return rpc('remove_registration',{p_lead:id,p_project:pr})},pr+' removed from the registration list.')},
   clearpaste:function(){pasteList=null;draft._paste='';flash='';render()},
   addmany:function(){
     var todo=(pasteList||[]).filter(function(x){return x.on&&x.project&&x.name});
     if(!todo.length){say('Tick at least one lead.',true);return render()}
     act(async function(){
-      var ok=0,bad=[];
+      var ok=0,bad=[],gv2=val('al_assign')||'';
       for(var i=0;i<todo.length;i++){var x=todo[i];
-        try{await rpc('add_lead',{p_name:x.name,p_phone:x.phone,p_source:'phone',p_requirement:x.want,p_budget_text:x.budget,p_note:x.note,p_email:x.email,p_project:x.project});ok++}
+        try{var nid2=await rpc('add_lead',{p_name:x.name,p_phone:x.phone,p_source:'phone',p_requirement:x.want,p_budget_text:x.budget,p_note:x.note,p_email:x.email,p_project:x.project});if(gv2&&nid2)await giveTo(+nid2,gv2);ok++}
         catch(e){bad.push(x.name+' ('+friendly(e)+')')}}
       if(!ok)throw new Error('No lead could be added: '+bad.join('; '));
       pasteList=null;addOpen=false;draft={};
@@ -1437,12 +1487,12 @@ var H={
     },function(r){return r.ok+' lead'+(r.ok===1?' was':'s were')+' added.'+(r.bad.length?' Not added: '+r.bad.join('; '):'')});
   },
   savelead:function(){
-    draft={name:val('al_name'),phone:val('al_phone'),src:val('al_src'),want:val('al_want'),budget:val('al_budget'),note:val('al_note'),email:val('al_email'),project:val('al_project')};
+    draft={name:val('al_name'),phone:val('al_phone'),src:val('al_src'),want:val('al_want'),budget:val('al_budget'),note:val('al_note'),email:val('al_email'),project:val('al_project'),assign:val('al_assign')};
     if(!draft.name.trim()){say('Type the name. It is required.',true);return render()}
     if(draft.phone.replace(/\D/g,'').length<10){say('Type a 10 digit mobile number. It is required.',true);return render()}
     if(!draft.project.trim()){say('Type the project name. It is required.',true);return render()}
-    act(async function(){await rpc('add_lead',{p_name:draft.name,p_phone:draft.phone,p_source:draft.src||'phone',p_requirement:draft.want,p_budget_text:draft.budget,p_note:draft.note,p_email:draft.email,p_project:draft.project});addOpen=false;var n=draft.name.trim();draft={};return n},
-      function(n){return n+(me.role==='admin'?' was added. Give the lead to agents from the Inbox.':(me.role==='manager'?' was added. It is your lead now.':' was added. It is now in the admin\'s inbox, and only the admin can give it to agents.'))});
+    act(async function(){var nid=await rpc('add_lead',{p_name:draft.name,p_phone:draft.phone,p_source:draft.src||'phone',p_requirement:draft.want,p_budget_text:draft.budget,p_note:draft.note,p_email:draft.email,p_project:draft.project});var gv=draft.assign;if(gv&&nid)await giveTo(+nid,gv);addOpen=false;var n=draft.name.trim();draft={};return {n:n,gv:gv}},
+      function(r){var n=r.n;if(r.gv)return n+' was added and given to '+uname(r.gv.split(':')[1])+'.';return n+(me.role==='admin'?' was added. It is in your Inbox. You can give it to someone from there.':(me.role==='manager'?' was added. It is your lead now.':' was added. It is now in the admin\'s inbox, and only the admin can give it to agents.'))});
   },
   assign:function(d){
     var id=+d.assign,ids=[].slice.call(document.querySelectorAll('input[data-ag="'+id+'"]:checked')).map(function(x){return x.value}),mg=[].slice.call(document.querySelectorAll('input[data-mg="'+id+'"]:checked')).map(function(x){return x.value});
@@ -1465,13 +1515,14 @@ var H={
     var l=LD(+d.submitlead),proj=val('dp').trim(),em=val('de').trim(),st=val('st'),other=(document.getElementById('sto')?val('sto').trim():''),note=val('nt').trim(),vs=val('vs'),fd=+val('fd'),rg=val('rgs'),sec=secVis(st);
     var vd=sec.visit?val('vd'):'',fn=sec.follow?val('fn').trim():'';
     var kind=val('bk'),prop=val('bp').trim(),agr=parseInt(val('ba').replace(/[^\d]/g,''),10),sale=parseInt(val('bs').replace(/[^\d]/g,''),10),from=val('bf'),bdate=val('bd')||iso(new Date());
-    var wantBooking=sec.book&&!!(val('ba').trim()||val('bs').trim());
+    var wantBooking=sec.book&&!!(val('ba').trim()||val('bs').trim()),unit=val('bu').trim(),brkS=val('bkr').trim().replace('%',''),brk=brkS===''?null:parseFloat(brkS);
     if(!l.project&&!proj){say('Type the project name. It is required.',true);return render()}
     if(st==='visit_booked'&&!vd&&l.status!=='visit_booked'){say('Pick the site visit date.',true);return render()}
     if(st==='other'&&!other){say('Type what Other means, for example Wrong number.',true);return render()}
     if(wantBooking){
       if(!prop){say('Type the property name for the booking, or clear the booking boxes.',true);return render()}
       if(!(sale>0)||!(agr>0)){say('Enter both the agreement value and the sale value in rupees, or clear the booking boxes.',true);return render()}
+      if(brk!==null&&(isNaN(brk)||brk<0||brk>100)){say('Brokerage must be a number between 0 and 100.',true);return render()}
       if(kind==='rebooking'&&!from){say('Pick the earlier booking this one replaces.',true);return render()}
     }
     var regChanged=rg&&rg!==l.reg,detailsChanged=proj!==l.project||em!==l.email,statusChanged=st!==l.status||(st==='other'&&other!==(l.statusOther||'')),did=[];
@@ -1485,7 +1536,7 @@ var H={
       var newStatus=st;
       if(vd&&!statusChanged&&(l.status==='new'||l.status==='contacted'))newStatus='visit_booked';
       if(newStatus!==l.status||statusChanged){await rpc('set_lead_status',{p_lead:l.id,p_status:newStatus,p_other:newStatus==='other'?other:null});did.push('status')}
-      if(wantBooking){await rpc('add_booking',{p_lead:l.id,p_kind:kind,p_property_text:prop,p_property_id:null,p_date:bdate,p_agreement:agr,p_sale:sale,p_rebooked_from:kind==='rebooking'?+from:null,p_note:null});did.push(kind)}
+      if(wantBooking){await rpc('add_booking',{p_lead:l.id,p_kind:kind,p_property_text:prop,p_property_id:null,p_date:bdate,p_agreement:agr,p_sale:sale,p_rebooked_from:kind==='rebooking'?+from:null,p_note:null,p_unit:unit||null,p_brokerage:brk});did.push(kind)}
       return did;
     },function(x){return 'Saved: '+x.join(', ')+'.'});
   },
@@ -1573,7 +1624,12 @@ document.addEventListener('submit',function(e){
   e.preventDefault();var f=e.target.getAttribute('data-form');
   if(f&&A[f])A[f]();
 });
-document.addEventListener('change',function(e){var i=e.target.id;if(e.target.dataset&&e.target.dataset.pl!==undefined&&pasteList){var k=+e.target.dataset.pl;if(pasteList[k])pasteList[k].on=e.target.checked;render();return}if(i==='st'){syncSections();var w=document.getElementById('sto_wrap');if(w){w.style.display=e.target.value==='other'?'':'none';if(e.target.value==='other'){var x=document.getElementById('sto');if(x)x.focus()}}}else if(i==='flt'){filter=e.target.value;render()}else if(i==='rgf'){regf=e.target.value;render()}else if(i==='prs'){person=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_from'){expFrom=e.target.value;expSet=true;if(expTo&&expFrom>expTo)expTo=expFrom;render()}else if(i==='exp_to'){expTo=e.target.value;expSet=true;if(expFrom&&expTo<expFrom)expFrom=expTo;render()}});
+document.addEventListener('change',function(e){var i=e.target.id;
+  if(i&&/_sel$/.test(i)){var base=i.slice(0,-4),inp=document.getElementById(base);if(inp){inp.value=e.target.value;var bx=document.getElementById('psug_'+base);if(bx)bx.innerHTML=projSug(e.target.value);if(base==='al_project'){draft.project=e.target.value;custHint()}}return}
+  if(e.target.dataset&&e.target.dataset.regsel!==undefined&&openLead){var rp=e.target.dataset.regsel,rv=e.target.value,rl=openLead;act(function(){return rpc('set_registration',{p_lead:rl,p_project:rp,p_status:rv})},'Registration saved for '+rp+'.');return}
+  if(i==='bkp'){bkPeriod=e.target.value;render();return}
+  if(i==='al_assign'){draft.assign=e.target.value;return}
+if(e.target.dataset&&e.target.dataset.pl!==undefined&&pasteList){var k=+e.target.dataset.pl;if(pasteList[k])pasteList[k].on=e.target.checked;render();return}if(i==='st'){syncSections();var w=document.getElementById('sto_wrap');if(w){w.style.display=e.target.value==='other'?'':'none';if(e.target.value==='other'){var x=document.getElementById('sto');if(x)x.focus()}}}else if(i==='flt'){filter=e.target.value;render()}else if(i==='rgf'){regf=e.target.value;render()}else if(i==='prs'){person=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_from'){expFrom=e.target.value;expSet=true;if(expTo&&expFrom>expTo)expTo=expFrom;render()}else if(i==='exp_to'){expTo=e.target.value;expSet=true;if(expFrom&&expTo<expFrom)expFrom=expTo;render()}});
 document.addEventListener('input',function(e){
   var pid=e.target.id;if(pid==='pastebox'){draft._paste=e.target.value;return}if(pid==='al_name'||pid==='al_phone'){custLookup();return}
   if(pid==='al_project'||pid==='dp'){var bx=document.getElementById('psug_'+pid);if(bx)bx.innerHTML=projSug(e.target.value);if(pid==='al_project')custHint();return}
