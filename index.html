@@ -25,6 +25,9 @@
 .rtag.req{background:var(--warn-bg);color:var(--warn)}
 pre.fmt{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;font-size:14px;margin:8px 0}
 .rrcard{border-top:1px solid var(--line);padding:12px 14px}.rrcard:first-child{border-top:0}
+.mdl{position:fixed;inset:0;background:rgba(10,18,32,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.mdlbox{background:var(--surface);color:var(--ink);border-radius:14px;max-width:420px;width:100%;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.35);border-top:5px solid var(--red)}
+.mdlbox h3{margin:0 0 8px}.mdlbox p{margin:0 0 14px;line-height:1.5}
 </style>
 <style>
 :root{
@@ -576,7 +579,7 @@ function settingsBody(){
   h+='<div class="setg"><h3>Alerts and alarm</h3><p class="hint" style="margin:0 0 8px">Alerts and the visit alarm work while the CRM is open on your phone, even if the screen is minimised.</p><div class="row">'+
     (nt==='default'?'<button class="btn" data-alerts="1">Turn on phone alerts</button>':'')+'<button class="btn" data-testalarm="1">Test alarm sound</button></div>'+(nt==='denied'?'<p class="hint">Phone alerts are blocked in your browser settings for this site.</p>':'')+'</div>';
   h+='<div class="setg"><h3>Change password</h3>'+(setMsg?'<div class="msg'+(setErr?' err':'')+'" role="status">'+esc(setMsg)+'</div>':'')+'<form class="form" data-form="changepw"><label for="cp1">New password (8 or more characters)</label><input type="password" id="cp1" autocomplete="new-password"><label for="cp2">Type it again</label><input type="password" id="cp2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
-  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 21.</p></div>';
+  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 22.</p></div>';
   h+='<div class="setg"><div class="row"><button class="btn danger" data-logout="1">Sign out</button></div></div>';
   return h;
 }
@@ -608,6 +611,12 @@ function visitLockMsg(l,proj){
   if(r&&r.status==='duplicate')return 'The admin marked '+pj+' as Duplicate for this customer, so a site visit cannot be booked for it.';
   if(pend)return 'Registration for '+pj+' is waiting for the admin. The site visit opens after the admin marks it Registered.';
   return 'Registration for '+pj+' is not done yet. Send a registration request to the admin first (see Lead registration). The site visit opens after the admin marks it Registered.';
+}
+function lockPopup(l,proj){
+  var old=document.querySelector('.mdl');if(old)old.remove();
+  var o=document.createElement('div');o.className='mdl';o.setAttribute('role','alertdialog');o.setAttribute('aria-modal','true');
+  o.innerHTML='<div class="mdlbox"><h3>Register this lead first</h3><p>'+esc(visitLockMsg(l,proj))+'</p><div class="row"><button class="btn primary" data-mdl="go">Request registration</button><button class="btn" data-mdl="x">Close</button></div></div>';
+  document.body.appendChild(o);var b=o.querySelector('button');if(b)b.focus();
 }
 function rqPrev(){var b=document.getElementById('rq_prev');if(!b||!openLead)return;var l=LD(openLead);if(l)b.textContent=rqText(l,val('rq_p').trim(),val('rq_rm').replace(/\D/g,'').slice(-10))}
 function rqText(l,proj,rm){
@@ -1517,6 +1526,7 @@ var H={
     var wrap=el.closest('.psug'),id=wrap&&wrap.id?wrap.id.replace('psug_',''):'',inp=document.getElementById(id);
     if(inp){inp.value=d.pick;wrap.innerHTML=projSug(d.pick);if(id==='al_project')draft.project=d.pick}
   },
+  mdl:function(d){var m=document.querySelector('.mdl');if(m)m.remove();if(d.mdl==='go')H.jump({jump:'s_reg'})},
   jump:function(d){var e=document.getElementById(d.jump);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},
   release:function(d){var x=d.release.split('|');act(function(){return rpc('admin_release_lead',{p_lead:+x[0],p_user:x[1]})},'The lead was released. The person got an alert.')},
   clearsearch:function(){query='';render();var i=document.getElementById('srch');if(i)i.focus()},
@@ -1595,6 +1605,8 @@ var H={
     var kind=val('bk'),prop=val('bp').trim(),agr=parseInt(val('ba').replace(/[^\d]/g,''),10),sale=parseInt(val('bs').replace(/[^\d]/g,''),10),from=val('bf'),bdate=val('bd')||iso(new Date());
     var wantBooking=sec.book&&!!(val('ba').trim()||val('bs').trim()),unit=val('bu').trim(),brkS=val('bkr').trim().replace('%',''),brk=brkS===''?null:parseFloat(brkS);
     if(!l.project&&!proj){say('Type the project name. It is required.',true);return render()}
+    var needReg=!!vd||((st==='visit_booked'||st==='visited')&&l.status!=='visit_booked'&&l.status!=='visited');
+    if(needReg&&!regOk(l,proj||l.project)){say(visitLockMsg(l,proj||l.project),true);render();lockPopup(l,proj||l.project);return}
     if(st==='visit_booked'&&!vd&&l.status!=='visit_booked'){say('Pick the site visit date.',true);return render()}
     if(st==='other'&&!other){say('Type what Other means, for example Wrong number.',true);return render()}
     if(wantBooking){
@@ -1603,8 +1615,6 @@ var H={
       if(brk!==null&&(isNaN(brk)||brk<0||brk>100)){say('Brokerage must be a number between 0 and 100.',true);return render()}
       if(kind==='rebooking'&&!from){say('Pick the earlier booking this one replaces.',true);return render()}
     }
-    var needReg=!!vd||((st==='visit_booked'||st==='visited')&&l.status!=='visit_booked'&&l.status!=='visited');
-    if(needReg&&!regOk(l,proj||l.project)){say(visitLockMsg(l,proj||l.project),true);return render()}
     var regChanged=rg&&rg!==l.reg,detailsChanged=proj!==l.project||em!==l.email,statusChanged=st!==l.status||(st==='other'&&other!==(l.statusOther||'')),did=[];
     if(!detailsChanged&&!statusChanged&&!note&&!vd&&!fn&&!wantBooking&&!regChanged){say('Nothing to save yet. Change something first.',true);return render()}
     act(async function(){
@@ -1711,7 +1721,9 @@ document.addEventListener('change',function(e){var i=e.target.id;
   if(i==='bprs'){bkPerson=e.target.value;render();return}
   if(i==='bdoc'){bkDoc=e.target.value;render();return}
   if(i==='al_assign'){draft.assign=e.target.value;return}
-if(e.target.dataset&&e.target.dataset.pl!==undefined&&pasteList){var k=+e.target.dataset.pl;if(pasteList[k])pasteList[k].on=e.target.checked;render();return}if(i==='st'){syncSections();var w=document.getElementById('sto_wrap');if(w){w.style.display=e.target.value==='other'?'':'none';if(e.target.value==='other'){var x=document.getElementById('sto');if(x)x.focus()}}}else if(i==='flt'){filter=e.target.value;render()}else if(i==='rgf'){regf=e.target.value;render()}else if(i==='prs'){person=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_from'){expFrom=e.target.value;expSet=true;if(expTo&&expFrom>expTo)expTo=expFrom;render()}else if(i==='exp_to'){expTo=e.target.value;expSet=true;if(expFrom&&expTo<expFrom)expFrom=expTo;render()}});
+if(e.target.dataset&&e.target.dataset.pl!==undefined&&pasteList){var k=+e.target.dataset.pl;if(pasteList[k])pasteList[k].on=e.target.checked;render();return}if(i==='st'){var pl=openLead?LD(openLead):null;
+    if(pl&&(e.target.value==='visit_booked'||e.target.value==='visited')&&pl.status!=='visit_booked'&&pl.status!=='visited'&&!regOk(pl,pl.project)){e.target.value=pl.status;syncSections();lockPopup(pl,pl.project);return}
+    syncSections();var w=document.getElementById('sto_wrap');if(w){w.style.display=e.target.value==='other'?'':'none';if(e.target.value==='other'){var x=document.getElementById('sto');if(x)x.focus()}}}else if(i==='flt'){filter=e.target.value;render()}else if(i==='rgf'){regf=e.target.value;render()}else if(i==='prs'){person=e.target.value;render()}else if(i==='rp_period'){repPeriod=e.target.value;render()}else if(i==='rp_agent'){repAgent=e.target.value;render()}else if(i==='exp_from'){expFrom=e.target.value;expSet=true;if(expTo&&expFrom>expTo)expTo=expFrom;render()}else if(i==='exp_to'){expTo=e.target.value;expSet=true;if(expFrom&&expTo<expFrom)expFrom=expTo;render()}});
 document.addEventListener('input',function(e){
   var pid=e.target.id;if(pid==='pastebox'){draft._paste=e.target.value;return}if(pid==='rq_rm'||pid==='rq_p'){rqPrev();return}if(pid==='al_name'||pid==='al_phone'){custLookup();return}
   if(pid==='al_project'||pid==='dp'){var bx=document.getElementById('psug_'+pid);if(bx)bx.innerHTML=projSug(e.target.value);if(pid==='al_project')custHint();return}

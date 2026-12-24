@@ -1,5 +1,5 @@
 // Lets the app open quickly. It only stores the app's own files, never customer data.
-const CACHE = 'reja-crm-v8';
+const CACHE = 'reja-crm-v9';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
