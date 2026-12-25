@@ -23,6 +23,13 @@
 .splash{text-align:center;padding-top:22vh}.splash .brand .lg{display:block;width:84px;height:84px;border-radius:20px;margin:0 auto 14px}.splash .brand{font-size:28px}
 .btn.good{background:var(--good-bg);color:var(--good);border-color:var(--good)}
 .rtag.req{background:var(--warn-bg);color:var(--warn)}
+.sec.regsec{background:var(--warn-bg);border-color:#e3a21a;border-left:8px solid #e3a21a;box-shadow:0 0 0 3px rgba(227,162,26,.22)}
+.sec.regsec h4 .ico{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e3a21a;color:#fff;font-size:15px}
+.sec.regsec h4 .cnt{background:#e3a21a;color:#fff}
+.sec.regsec .hint{color:var(--ink)}
+tr.grp td{background:var(--navy);color:#fff;font-weight:700;padding:8px 14px}
+tr.grp td::before{display:none!important}
+@media (max-width:640px){tr.grp td{padding-left:14px!important}}
 .rtag.pro{background:var(--info-bg);color:var(--info)}
 .dbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:10px;border:1px solid var(--line,#d9dde5);border-radius:12px;background:var(--surface)}
 .dbar input[type=date]{width:auto;min-width:130px;flex:1 1 130px}
@@ -594,7 +601,7 @@ function settingsBody(){
   h+='<div class="setg"><h3>Alerts and alarm</h3><p class="hint" style="margin:0 0 8px">Alerts and the visit alarm work while the CRM is open on your phone, even if the screen is minimised.</p><div class="row">'+
     (nt==='default'?'<button class="btn" data-alerts="1">Turn on phone alerts</button>':'')+'<button class="btn" data-testalarm="1">Test alarm sound</button></div>'+(nt==='denied'?'<p class="hint">Phone alerts are blocked in your browser settings for this site.</p>':'')+'</div>';
   h+='<div class="setg"><h3>Change password</h3>'+(setMsg?'<div class="msg'+(setErr?' err':'')+'" role="status">'+esc(setMsg)+'</div>':'')+'<form class="form" data-form="changepw"><label for="cp1">New password (8 or more characters)</label><input type="password" id="cp1" autocomplete="new-password"><label for="cp2">Type it again</label><input type="password" id="cp2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
-  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 23.</p></div>';
+  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 24.</p></div>';
   h+='<div class="setg"><div class="row"><button class="btn danger" data-logout="1">Sign out</button></div></div>';
   return h;
 }
@@ -644,7 +651,7 @@ function regSection(l){
   var rs=l.regs||[],has={},admin=me.role==='admin',mine=regReqs.filter(function(q){return q.lead===l.id});
   rs.forEach(function(r){has[r.key]=1});
   var opt=function(cur){return [['unchecked','Not checked yet'],['registered','Registered'],['duplicate','Duplicate']].map(function(o){return '<option value="'+o[0]+'"'+(cur===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')};
-  var h='<div class="sec" id="s_reg"><h4>Lead registration</h4>';
+  var h='<div class="sec regsec" id="s_reg"><h4><span class="ico" aria-hidden="true">&#9888;</span> Lead registration'+(admin?'':' <span class="cnt">'+(rs.length?rs.length+' project'+(rs.length>1?'s':''):'none yet')+'</span>')+'</h4>';
   if(admin)h+='<p class="hint" style="margin:0 0 8px">Mark each project this customer visits as Registered or Duplicate. Workers send you a request, and you answer it from the Registration requests tab.</p>';
   else h+='<p class="hint" style="margin:0 0 8px">Ask the admin to check this customer for a project. You can send a request for as many projects as you need. The admin\'s answer comes back here and as an alert.</p>';
   var pend=mine.filter(function(q){return q.status==='pending'});
@@ -847,7 +854,11 @@ function dateBar(t,what){
   h+='<span class="lbl">'+drLabel(t)+(what&&x.d?' · '+what:'')+'</span></div>';
   return h;
 }
-var bkPerson='',bkDoc='all';
+var bkPerson='',bkDoc='all',vPerson='';
+function personSelect(id,cur){var o=personOptions(),g={manager:'Managers',agent:'Agents',loan:'Loan managers'};if(!o.length)return '';
+  var h='<label class="hint" for="'+id+'">Person</label><select id="'+id+'"><option value="">Everyone</option>';
+  ['manager','agent','loan'].forEach(function(r){var l=o.filter(function(u){return u.role===r});if(l.length)h+='<optgroup label="'+g[r]+'">'+l.map(function(u){return '<option value="'+u.id+'"'+(cur===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</optgroup>'});
+  return h+'</select>'}
 function bookFilterBar(){
   var o=personOptions(),g={manager:'Managers',agent:'Agents',loan:'Loan managers'},h='<div class="filters">';
   if(o.length){h+='<label class="hint" for="bprs">Person</label><select id="bprs"><option value="">Everyone</option>';
@@ -1118,7 +1129,10 @@ function visitIcs(v){
 function visitRows(list,withActions){
   if(!list.length)return '<div class="empty">None.</div>';
   var h='<div class="scroll"><table><thead><tr><th>Lead</th><th>When</th><th>Project</th><th>Agent</th><th>Status</th><th></th></tr></thead><tbody>';
+  var lastP=null;list=list.map(function(v,i){return{v:v,i:i}}).sort(function(a,b){var x=uname(a.v.agent).toLowerCase(),y=uname(b.v.agent).toLowerCase();return x<y?-1:x>y?1:a.i-b.i}).map(function(o){return o.v});
+  var cntP={};list.forEach(function(v){cntP[v.agent]=(cntP[v.agent]||0)+1});
   list.forEach(function(v){var l=LD(v.lead);if(!l)return;
+    if(lastP!==v.agent){lastP=v.agent;h+='<tr class="grp"><td colspan="6">'+esc(uname(v.agent))+' · '+cntP[v.agent]+'</td></tr>'}
     var st={booked:'Booked',done:'Visited',missed:'Missed',cancelled:'Cancelled'}[v.status];
     var act='';
     if(v.status==='booked'){
@@ -1131,9 +1145,9 @@ function visitRows(list,withActions){
 }
 function visitsBody(kind){
   kind=kind||'visit';var rk=kind==='revisit'?'revisits':'visits',wd=kind==='revisit'?'Revisit':'Visit';
-  var t=iso(new Date()),vv=visits.filter(function(v){var lx=LD(v.lead);return lx&&v.kind===kind&&matchesQuery(lx)&&drIn(rk,v.date)}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.slot<b.slot?-1:1)});
+  var t=iso(new Date()),vv=visits.filter(function(v){var lx=LD(v.lead);return lx&&v.kind===kind&&matchesQuery(lx)&&drIn(rk,v.date)&&(!vPerson||v.agent===vPerson||lx.mgr===vPerson||lx.agents.indexOf(vPerson)>-1)}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.slot<b.slot?-1:1)});
   var tod=vv.filter(function(v){return v.status==='booked'&&v.date===t}),up=vv.filter(function(v){return v.status==='booked'&&v.date>t}),late=vv.filter(function(v){return v.status==='booked'&&v.date<t}),hist=vv.filter(function(v){return v.status!=='booked'}).reverse().slice(0,50);
-  var h=dateBar(rk,'by '+wd.toLowerCase()+' date')+'<div class="stats"><div class="stat"><b>'+tod.length+'</b><span>'+wd+'s today</span></div><div class="stat"><b>'+up.length+'</b><span>Coming up</span></div><div class="stat"><b>'+late.length+'</b><span>Not updated yet</span></div><div class="stat"><b>'+vv.filter(function(v){return v.status==='done'}).length+'</b><span>Visited</span></div></div>';
+  var pb=personSelect('vprs',vPerson),h=dateBar(rk,'by '+wd.toLowerCase()+' date')+(pb?'<div class="filters">'+pb+'</div>':'')+'<div class="stats"><div class="stat"><b>'+tod.length+'</b><span>'+wd+'s today</span></div><div class="stat"><b>'+up.length+'</b><span>Coming up</span></div><div class="stat"><b>'+late.length+'</b><span>Not updated yet</span></div><div class="stat"><b>'+vv.filter(function(v){return v.status==='done'}).length+'</b><span>Visited</span></div></div>';
   if(kind==='revisit')h+='<p class="hint">A revisit is when a customer who already saw a site wants to see it again. Set a lead\'s status to Revisit and pick the date.</p>';
   h+='<p class="hint">Tap <b>Remind me</b> on a visit to add it to your phone calendar. Your phone then reminds you at 8 AM that day and 1 hour before, even when this app is closed.</p>';
   h+='<div class="panel"><h3>Today</h3>'+visitRows(tod)+'</div><div style="height:16px"></div>';
@@ -1342,6 +1356,7 @@ function drawer(){
   h+='<div class="sec"><h4>Details</h4><dl class="kv"><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd>'+
     '<dt>Registration</dt><dd>'+regPill(l)+'</dd>'+
     '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given yet')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))+(me.role!=='agent'&&me.role!=='manager'&&ce?' <button class="btn small" data-unassign="'+l.id+'|'+a+'" aria-label="Take '+esc(uname(a))+' off this lead">Remove</button>':'')}).join('<br>'):'Not given yet')+'</dd></dl></div>';
+  if(ce)h+=regSection(l);
   var hr=heldRows(l);
   if(hr.length&&(me.role==='admin'||me.role==='manager'))h+='<div class="sec"><h4>Waiting its turn</h4>'+hr.map(function(r){return '<div class="row" style="justify-content:space-between;margin:4px 0"><span>In <b>'+esc(uname(r.user_id))+'</b>\'s queue. It opens when he gives feedback on his current lead.</span>'+(me.role==='admin'?'<button class="btn small" data-release="'+l.id+'|'+r.user_id+'">Release now</button>':'')+'</div>'}).join('')+'</div>';
   if(me.role==='admin'){
@@ -1385,7 +1400,7 @@ function drawer(){
   h+='</div>';
   if(!ce)return h+'<p class="hint" style="margin-top:14px">'+(l.createdBy===me.id?'You added this lead. It is waiting for the admin to give it to an agent. You can see it, but only the admin can assign it.':'You can view this lead but not change it.')+'</p></aside>';
   var open=l.bookings.filter(function(b){return b.status==='active'}),sv=secVis(l.status),lockP=!!l.project&&me.role!=='admin';
-  h+=regSection(l)+prospectSec(l);
+  h+=prospectSec(l);
   h+='<div class="sec" id="s_upd"><h4>Update this lead</h4><div class="form">'+
     '<p class="hint" style="margin:0 0 6px">Fill in whatever changed, then tap Submit once at the bottom. Only the parts that fit the chosen status are shown.</p>'+
     '<label for="dp">Project name'+(l.project?'':' <span class="req">*</span>')+'</label>'+
@@ -1780,6 +1795,7 @@ document.addEventListener('change',function(e){var i=e.target.id;
   if(i&&/_sel$/.test(i)){var base=i.slice(0,-4),inp=document.getElementById(base);if(inp){inp.value=e.target.value;var bx=document.getElementById('psug_'+base);if(bx)bx.innerHTML=projSug(e.target.value);if(base==='al_project'){draft.project=e.target.value;custHint()}if(base==='rq_p')rqPrev()}return}
   if(e.target.dataset&&e.target.dataset.regsel!==undefined&&openLead){var rp=e.target.dataset.regsel,rv=e.target.value,rl=openLead;act(function(){return rpc('set_registration',{p_lead:rl,p_project:rp,p_status:rv})},'Registration saved for '+rp+'.');return}
   if(/^dt_/.test(i)){var dk=i.slice(3);dr[dk].d=e.target.value;if(e.target.value&&!dr[dk].m)dr[dk].m='day';render();return}
+  if(i==='vprs'){vPerson=e.target.value;render();return}
   if(i==='bprs'){bkPerson=e.target.value;render();return}
   if(i==='bdoc'){bkDoc=e.target.value;render();return}
   if(i==='al_assign'){draft.assign=e.target.value;return}
