@@ -368,6 +368,112 @@ tr.grp td{background:var(--navy-g);color:#fff;font-family:var(--display);font-we
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 </style>
+
+<style id="skin2">
+/* ===== round 2: smoother, tidier, animated ===== */
+:root{--glass:rgba(255,255,255,.94)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(23,30,41,.94)}}
+:root[data-theme="dark"]{--glass:rgba(23,30,41,.94)}
+.panel,.tabs,.dbar,.auth,.hero .btn,.shade,.stat,.mdl{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.tabs{box-shadow:0 4px 14px -8px rgba(14,30,69,.3)}
+.stat,.panel,.dbar{box-shadow:0 1px 2px rgba(14,30,69,.05),0 6px 16px -10px rgba(14,30,69,.22)}
+/* tiles: even rows, no orphans */
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.stat{flex:1 1 124px;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;min-height:104px}
+.stat span{line-height:1.25}
+@media (max-width:640px){.stat{flex:1 1 calc(50% - 6px);min-height:96px}}
+.stat.click:active{transform:scale(.98)}
+.stats .stat.click::after{content:"\203A"}
+/* person summary */
+.pstat{padding:16px 16px 14px;border-radius:24px}
+.pshead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.pshead b{font-family:var(--display);font-size:20px;font-weight:600}
+.pshead .ok{color:var(--good);font-weight:600}.pshead .bad{color:var(--bad);font-weight:600}
+.chiprow{display:flex;flex-wrap:wrap;gap:8px}
+.chipbtn{border:0;cursor:pointer;font:inherit;font-weight:600;transition:transform .15s,box-shadow .15s}
+.chipbtn:hover{transform:translateY(-1px);box-shadow:var(--sh1)}
+.chipbtn.on{box-shadow:0 0 0 2px currentColor}
+/* avatars */
+.av{--h:210;display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;font-size:13px;font-weight:700;color:#fff;letter-spacing:.3px;background:linear-gradient(135deg,hsl(var(--h) 62% 46%),hsl(calc(var(--h) + 38) 66% 36%))}
+.av.big{width:46px;height:46px;font-size:16px}
+.nmrow{display:flex;align-items:center;gap:10px}
+.nmrow b{overflow-wrap:anywhere}
+/* hero pulse */
+.pulse{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:14px;color:rgba(255,255,255,.85)}
+.pulse button{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:5px 13px;font-weight:600;cursor:pointer;font:inherit;font-weight:600;font-size:14px}
+.pulse button:hover{background:rgba(255,255,255,.26)}
+.pulse span{opacity:.85}
+/* tidier tables */
+th{white-space:nowrap}
+td .sub{margin-top:2px}
+.cbtns{margin-top:8px}
+.panel>.scroll{border-radius:0 0 24px 24px}
+tbody tr.click:hover{background:color-mix(in srgb,var(--info) 6%,transparent)}
+/* intro motion: one staggered reveal after sign-in */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.intro .hero{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
+.intro .dbar{animation:rise .55s .08s cubic-bezier(.2,.7,.2,1) both}
+.intro .stat{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}
+.intro .stat:nth-child(1){animation-delay:.14s}.intro .stat:nth-child(2){animation-delay:.2s}.intro .stat:nth-child(3){animation-delay:.26s}.intro .stat:nth-child(4){animation-delay:.32s}.intro .stat:nth-child(5){animation-delay:.38s}.intro .stat:nth-child(n+6){animation-delay:.44s}
+.intro .tabs,.intro .panel{animation:rise .6s .3s cubic-bezier(.2,.7,.2,1) both}
+/* animated splash: logo dead centre */
+.auth.splash{position:fixed;inset:0;z-index:100;margin:0;max-width:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(600px 420px at 50% 42%,rgba(255,255,255,.95),transparent 70%),linear-gradient(160deg,#eef2fa,#f7f1f1)}
+.sp-ring{position:absolute;width:min(78vw,380px);aspect-ratio:1;border-radius:50%;border:2px solid rgba(166,17,31,.22);animation:ring 2.4s ease-out infinite}
+.sp-ring::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(23,54,112,.16);animation:ring 2.4s .8s ease-out infinite}
+@keyframes ring{0%{transform:scale(.62);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+.sp-card{position:relative;background:#fff;border-radius:28px;padding:18px 24px;box-shadow:0 24px 50px -18px rgba(14,30,69,.45),0 2px 6px rgba(14,30,69,.08);animation:pop .8s cubic-bezier(.2,.9,.25,1.1) both}
+.sp-logo{display:block;width:min(64vw,300px);height:auto}
+@keyframes pop{0%{opacity:0;transform:scale(.8) translateY(10px)}100%{opacity:1;transform:none}}
+.sp-tag{position:relative;margin-top:26px;font-family:var(--display);font-size:17px;color:#173670;letter-spacing:.2px;animation:fade .8s .5s both}
+.sp-bar{position:relative;margin-top:18px;width:min(46vw,190px);height:4px;border-radius:4px;background:rgba(23,54,112,.12);overflow:hidden;animation:fade .6s .6s both}
+.sp-bar i{position:absolute;inset:0;width:45%;border-radius:4px;background:linear-gradient(90deg,#a6111f,#24509f);animation:slide 1.3s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(240%)}}
+.sp-hint{position:relative;margin:12px 0 0;font-size:14px;color:var(--muted);animation:fade .6s .7s both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.intro *,.sp-ring,.sp-card,.sp-bar i{animation:none!important}}
+</style>
+
+<style id="skin3">
+/* hero skyline: lights switch on and off slowly */
+.hero::after{display:none}
+.hero .sky{position:absolute;right:-8px;bottom:-2px;height:118%;width:auto;pointer-events:none;z-index:0}
+.sky .ol{fill:none;stroke:#fff;stroke-opacity:.2;stroke-width:2;stroke-linejoin:round}
+.sky .wn{fill:#fff;opacity:.06;animation:lit 5s ease-in-out infinite}
+@keyframes lit{0%,100%{opacity:.05}45%,60%{opacity:.62}}
+.loginsky{opacity:.6;position:fixed;left:0;right:0;bottom:0;height:36vh;z-index:0;pointer-events:none;display:flex;justify-content:center;align-items:flex-end}
+.loginsky .sky{height:100%;width:auto;max-width:100%}
+.loginsky .ol{stroke:#173670;stroke-opacity:.28}.loginsky .wn{fill:#d9961a}
+@media (prefers-reduced-motion:reduce){.sky .wn{animation:none;opacity:.25}}
+@media (max-width:640px){.hero .sky{height:70%;opacity:.7}}
+/* queue move box */
+.mvbox{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mvbox select{min-width:150px;max-width:210px}
+/* help assistant */
+#helpfab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:19;width:60px;height:60px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#cf1a31,#8f0e1d);box-shadow:0 14px 28px -8px rgba(166,17,31,.7),0 0 0 4px rgba(255,255,255,.7);transition:transform .2s}
+#helpfab:hover{transform:translateY(-3px) scale(1.04)}
+#helpfab::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(207,26,49,.45);animation:fabring 2.6s ease-out infinite}
+@keyframes fabring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+#helpfab .hf-q{position:absolute;right:-2px;top:-2px;width:22px;height:22px;border-radius:50%;background:#fff;color:#a6111f;font-weight:800;font-size:14px;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#helppan{position:fixed;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:40;width:min(390px,calc(100vw - 24px));height:min(560px,calc(100vh - 120px));display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:24px;overflow:hidden;box-shadow:0 30px 70px -20px rgba(8,16,38,.55),0 0 0 1px var(--line2);transform-origin:100% 100%;animation:panin .28s cubic-bezier(.2,.9,.25,1) both}
+@keyframes panin{from{opacity:0;transform:scale(.88) translateY(14px)}to{opacity:1;transform:none}}
+.hp-head{display:flex;align-items:center;gap:12px;padding:14px 16px;background:linear-gradient(135deg,#0e1f48,#24509f);color:#fff}
+.hp-head img{height:38px;width:auto;background:#fff;border-radius:10px;padding:3px 6px}
+.hp-head div{flex:1;min-width:0}.hp-head b{display:block;font-family:var(--display);font-weight:600;font-size:17px}.hp-head small{opacity:.8;font-size:13px}
+.hp-head button{border:0;background:rgba(255,255,255,.16);color:#fff;width:34px;height:34px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer}
+.hp-body{flex:1;overflow-y:auto;padding:14px 14px 6px;display:flex;flex-direction:column;gap:9px;background:var(--bg)}
+.hb{max-width:88%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.45;animation:rise .25s both}
+.hb.bot{background:var(--surface);border:1px solid var(--line2);border-bottom-left-radius:5px;align-self:flex-start;box-shadow:0 1px 2px rgba(14,30,69,.06)}
+.hb.me{background:linear-gradient(135deg,#173670,#24509f);color:#fff;border-bottom-right-radius:5px;align-self:flex-end}
+.hb .hgo{display:block;margin-top:9px;border:0;border-radius:999px;background:var(--red-g);color:#fff;font:inherit;font-weight:600;font-size:14px;padding:6px 14px;cursor:pointer}
+.hb.typing{display:flex;gap:5px;padding:13px 15px}.hb.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:dot 1s infinite}.hb.typing i:nth-child(2){animation-delay:.15s}.hb.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+.hp-chips{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;background:var(--bg);scrollbar-width:none}.hp-chips::-webkit-scrollbar{display:none}
+.hp-chips button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 13px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.hp-chips button:hover{border-color:var(--info)}
+.hp-in{display:flex;gap:8px;padding:10px 12px 12px;background:var(--surface);border-top:1px solid var(--line2)}.hp-in input{flex:1;min-width:0}
+.toasts{bottom:92px}
+@media (max-width:640px){#helppan{right:8px;left:8px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));height:min(72vh,560px)}}
+@media (prefers-reduced-motion:reduce){#helpfab::before,.hb,#helppan{animation:none}}
+</style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
@@ -414,7 +520,7 @@ function fullPhone(l){var d=String(l.rawPhone||l.phone||'').replace(/\D/g,'');if
 function contactBtns(l){var d=fullPhone(l);if(!d)return '';
   var msg=encodeURIComponent('Hello '+l.name+', this is '+(me?me.name:'')+' from Reja Realty.');
   return '<span class="cbtns"><a class="btn small call" href="tel:+'+d+'">Call</a><a class="btn small wa" href="https://wa.me/'+d+'?text='+msg+'" target="_blank" rel="noopener">WhatsApp</a>'+(l.email?'<a class="btn small mail" href="mailto:'+encodeURIComponent(l.email).replace(/%40/g,'@')+'?subject='+encodeURIComponent('Reja Realty'+(l.project?' - '+l.project:''))+'">Email</a>':'')+'<button class="btn small" data-copyphone="'+d+'" type="button">Copy number</button></span>'}
-var person='';
+var person='',pSpec='';
 function personOptions(){if(!me)return [];if(me.role==='admin')return users.filter(function(u){return u.active&&u.role!=='admin'}).sort(function(a,b){return a.name<b.name?-1:1});if(me.role==='manager')return agentsOf(me.id);return []}
 function personBar(){var o=personOptions();if(!o.length)return '';
   var g={manager:'Managers',agent:'Agents',loan:'Loan managers'},h='<div class="filters"><label class="hint" for="prs">Person</label><select id="prs"><option value="">Everyone</option>';
@@ -438,9 +544,23 @@ function personSummary(){
   else if(working){var dd=daysAgo(last);verdict='<span class="ok">Working: last note '+(dd===0?'today':dd+' day'+(dd>1?'s':'')+' ago')+'.</span>'}
   else verdict='<span class="bad">Not working lately: '+(last===null?'no notes written yet.':'last note '+daysAgo(last)+' days ago.')+'</span>';
   var st=Object.keys(STATUS).filter(function(k){return cnt[k]}).map(function(k){return '<span class="pill" data-s="'+k+'">'+STATUS[k]+' '+cnt[k]+'</span>'}).join(' ');
-  return '<div class="pstat"><b>'+esc(P.name)+'</b> <span class="sub" style="display:inline">('+(ROLEWORD[P.role]||P.role).toLowerCase()+')</span><div style="margin:6px 0">'+verdict+'</div>'+
-    '<div class="stats" style="margin:8px 0"><div class="stat"><b>'+mine.length+'</b><span>Leads</span></div><div class="stat"><b>'+open.length+'</b><span>Still open</span></div><div class="stat"><b>'+untouched.length+'</b><span>No note yet</span></div><div class="stat"><b>'+idle.length+'</b><span>No note for 3+ days</span></div><div class="stat"><b>'+week+'</b><span>Notes this week</span></div><div class="stat"><b>'+overdue+'</b><span>Follow-ups overdue</span></div><div class="stat"><b>'+vis+'</b><span>Visits booked</span></div><div class="stat"><b>'+book+'</b><span>Bookings</span></div></div>'+
-    (st?'<div>'+st+'</div>':'')+'</div>'}
+  var PT=function(n,l,spec){return tile(n,l,'data-psgo="'+spec+'"',pSpec===spec||(spec==='all'&&!pSpec&&filter==='all'))};
+  var st2=Object.keys(STATUS).filter(function(k){return cnt[k]}).map(function(k){return '<button type="button" class="pill chipbtn'+(filter===k?' on':'')+'" data-s="'+k+'" data-psgo="status:'+k+'">'+STATUS[k]+' '+cnt[k]+'</button>'}).join(' ');
+  return '<div class="pstat"><div class="pshead"><span class="av big" style="--h:'+hue(P.name)+'">'+inits(P.name)+'</span><div><b>'+esc(P.name)+'</b> <span class="sub" style="display:inline">('+(ROLEWORD[P.role]||P.role).toLowerCase()+')</span><div>'+verdict+'</div></div></div>'+
+    '<div class="stats">'+PT(mine.length,'Leads','all')+PT(open.length,'Still open','open')+PT(untouched.length,'No note yet','nonote')+PT(idle.length,'No note for 3+ days','idle')+PT(week,'Notes this week','week')+PT(overdue,'Follow-ups overdue','overdue')+PT(vis,'Visits booked','sched')+PT(book,'Bookings','booking')+'</div>'+
+    (st2?'<div class="chiprow">'+st2+'</div>':'')+'</div>'}
+function specOK(l){
+  if(!pSpec)return true;var p=person;
+  if(pSpec==='open')return l.status!=='other'&&l.status!=='booking'&&l.status!=='rebooking';
+  if(pSpec==='nonote')return !l.notes.length&&l.status!=='other';
+  if(pSpec==='idle'){var t=lastTouch(l);return l.status!=='other'&&(t?daysAgo(t):l.ago)>=3}
+  if(pSpec==='week')return l.notes.some(function(n){return n.by===p&&daysAgo(n.at)<7});
+  if(pSpec==='overdue')return follow.some(function(f){return f.lead===l.id&&f.agent===p&&!f.done&&f.due<0});
+  return true;
+}
+function hue(t){var h=0;String(t||'').split('').forEach(function(c){h=(h*31+c.charCodeAt(0))%360});return h}
+function inits(t){var w=String(t||'?').trim().split(/\s+/);return esc(((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase())}
+function nm(t){return '<span class="nmrow"><span class="av" style="--h:'+hue(t)+'">'+inits(t)+'</span><b>'+esc(t)+'</b></span>'}
 /* ---------- back button: every screen change is one step in the browser history ---------- */
 var navSig='',lastBack=0;
 function navStateNow(){if(view==='app')return {nav:1,tab:tab,ol:openLead,ad:addOpen?1:0,eu:editUser?1:0,pf:person,flt:filter};return {auth:1,v:view,m:authMode}}
@@ -584,6 +704,7 @@ function defTab(){var t=tabsFor().filter(function(x){return x[0]!=='team'});retu
 
 /* ---------- actions ---------- */
 var A={
+  helpsend:function(){var i=document.getElementById('help_in'),t=i?i.value.trim():'';if(!t)return;i.value='';helpAnswer(helpFind(t),t)},
   login:async function(){
     var em=val('em').trim(),pw=val('pw');keep.em=em;
     if(!em||!pw){authMsg='Enter your email and password.';authErr=true;return render()}
@@ -659,7 +780,7 @@ var A={
 /* ---------- views ---------- */
 function authView(){
   var m=authMsg?'<div class="msg'+(authErr?' err':'')+'" role="status">'+esc(authMsg)+'</div>':'';
-  var h='<div class="auth"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div>';
+  var h='<div class="loginsky">'+skyline()+'</div><div class="auth"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div>';
   if(!configured)return h+'<h1>Not connected yet</h1><p class="hint">This app needs its Supabase address and key. Ask whoever set it up to add them.</p></div>';
   if(view==='reset'){
     return h+'<h1>Set a new password</h1>'+m+'<form class="form" data-form="newpass"><label for="pw">New password</label><input type="password" id="pw" autocomplete="new-password"><label for="pw2">Type it again</label><input type="password" id="pw2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
@@ -694,7 +815,7 @@ function leadTable(list){
   var h='<div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Status</th><th>Recent feedback</th><th>Working on it</th><th>Added</th></tr></thead><tbody>';
   list.forEach(function(l){
     var owner=l.agents.length?l.agents.map(uname).map(esc).join(', ')+'<span class="sub">'+(l.agents.length>1?l.agents.length+' agents on this lead':(l.mgr?'under '+esc(uname(l.mgr)):''))+'</span>':(l.mgr?esc(uname(l.mgr))+'<span class="sub">'+(l.mgr===me.id?'Your lead':'handled by the manager himself')+'</span>':(l.createdBy===me.id&&me.role!=='admin'?'<span class="sub">Added by you. Waiting for the admin to assign it.</span>':'<span class="sub">Admin inbox</span>'));
-    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+repTag(l)+prTag(l)+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span>'+(l.project?'<span class="sub">Project: '+esc(l.project)+'</span>':'')+'</td><td>'+SOURCE[l.source]+'</td><td>'+pill(l.status,l.statusOther)+regPill(l)+'</td>'+fbCell(l)+'<td>'+owner+(heldRows(l).length?'<span class="sub">Waiting its turn in '+heldRows(l).map(function(r){return esc(uname(r.user_id))}).join(', ')+'\'s queue</span>':'')+'</td><td>'+ago(l.ago)+'</td></tr>';
+    h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+repTag(l)+prTag(l)+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span>'+(l.project?'<span class="sub">Project: '+esc(l.project)+'</span>':'')+'</td><td>'+SOURCE[l.source]+'</td><td>'+pill(l.status,l.statusOther)+regPill(l)+'</td>'+fbCell(l)+'<td>'+owner+(heldRows(l).length?'<span class="sub">Waiting its turn in '+heldRows(l).map(function(r){return esc(uname(r.user_id))}).join(', ')+'\'s queue</span>':'')+'</td><td>'+ago(l.ago)+'</td></tr>';
   });
   return h+'</tbody></table></div>';
 }
@@ -705,14 +826,14 @@ function inboxTable(list){
   var mgrs=admin?users.filter(function(u){return u.role==='manager'&&u.active}):[];
   if(!ags.length&&!mgrs.length){
     var h0='<p class="hint" style="padding:10px 14px 0;margin:0"><b>'+(admin?'No managers or agents have joined yet. Approve their emails under Team. Until then, leads wait here.':'You have no agents yet, so these leads are yours to work. Tap a lead to open it. Ask the admin to add agents if you want to share leads.')+'</b></p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th></tr></thead><tbody>';
-    list.forEach(function(l){h0+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+regPill(l)+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+'</td><td>'+ago(l.ago)+'</td></tr>'});
+    list.forEach(function(l){h0+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+regPill(l)+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+'</td><td>'+ago(l.ago)+'</td></tr>'});
     return h0+'</tbody></table></div>';
   }
   var h='<p class="hint" style="padding:10px 14px 0;margin:0">'+(admin?'Tick a manager, one or more agents, or both. A manager can work the lead himself or give it to his own agents.':'Tick one or more of your agents.')+'</p><div class="scroll"><table><thead><tr><th>Lead</th><th>Looking for</th><th>Source</th><th>Added</th><th>Give to</th></tr></thead><tbody>';
   list.forEach(function(l){
     var boxes=mgrs.map(function(u){return '<label class="chk"><input type="checkbox" data-mg="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+' <span class="sub" style="display:inline">(manager)</span></label>'}).join('')+
       ags.map(function(u){return '<label class="chk"><input type="checkbox" data-ag="'+l.id+'" value="'+u.id+'"> '+esc(u.name)+(u.role==='loan'?' <span class="sub" style="display:inline">(loan manager)</span>':'')+'</label>'}).join('');
-    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+regPill(l)+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+(l.createdBy?'<span class="sub">Added by '+esc(uname(l.createdBy))+'</span>':'')+'</td><td>'+ago(l.ago)+'</td>'+
+    h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+regPill(l)+contactBtns(l)+'</td><td>'+esc(l.want)+'<span class="sub">'+esc(l.budget)+'</span></td><td>'+SOURCE[l.source]+(l.createdBy?'<span class="sub">Added by '+esc(uname(l.createdBy))+'</span>':'')+'</td><td>'+ago(l.ago)+'</td>'+
       '<td><div class="chks">'+boxes+'</div><div class="assign"><button class="btn primary small" data-assign="'+l.id+'">Assign</button></div></td></tr>';
   });
   return h+'</tbody></table></div>';
@@ -729,7 +850,7 @@ function matchesQuery(l){
   return false;
 }
 function leadListHtml(){
-  var base=personLeads(filter==='all'?leads:leads.filter(function(l){return l.status===filter}));
+  var base=personLeads(filter==='all'?leads:leads.filter(function(l){return l.status===filter})).filter(specOK);
   if(regf!=='all')base=base.filter(function(l){return regMatch(l,regf)});
   if(drRange('leads'))base=base.filter(function(l){return drAny('leads',l.act)});
   var list=base.filter(matchesQuery);
@@ -760,7 +881,7 @@ function settingsBody(){
   h+='<div class="setg"><h3>Alerts and alarm</h3><p class="hint" style="margin:0 0 8px">Alerts and the visit alarm work while the CRM is open on your phone, even if the screen is minimised.</p><div class="row">'+
     (nt==='default'?'<button class="btn" data-alerts="1">Turn on phone alerts</button>':'')+'<button class="btn" data-testalarm="1">Test alarm sound</button></div>'+(nt==='denied'?'<p class="hint">Phone alerts are blocked in your browser settings for this site.</p>':'')+'</div>';
   h+='<div class="setg"><h3>Change password</h3>'+(setMsg?'<div class="msg'+(setErr?' err':'')+'" role="status">'+esc(setMsg)+'</div>':'')+'<form class="form" data-form="changepw"><label for="cp1">New password (8 or more characters)</label><input type="password" id="cp1" autocomplete="new-password"><label for="cp2">Type it again</label><input type="password" id="cp2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
-  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 28.</p></div>';
+  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 30.</p></div>';
   h+='<div class="setg"><div class="row"><button class="btn danger" data-logout="1">Sign out</button></div></div>';
   return h;
 }
@@ -877,7 +998,7 @@ function prospectBody(){
   h+='<div class="scroll"><table><thead><tr><th>Customer</th><th>Project</th><th>Status</th><th>Working on it</th><th>Revisit expected</th><th>Booking expected</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody>';
   rows.forEach(function(p){var l=LD(p.lead),w=l.agents.length?l.agents.map(uname).map(esc).join(', '):(l.mgr?esc(uname(l.mgr)):'<span class="sub">Admin inbox</span>');
     var dd=function(x){return x?esc(fmt(localDate(x)))+(x<td?'<span class="sub" style="color:var(--bad)">Date passed</span>':''):'<span class="sub">Not given</span>'};
-    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(l.project||l.want)+'</td><td>'+pill(l.status)+'</td><td>'+w+'</td><td>'+dd(p.rv)+'</td><td>'+dd(p.bk)+'</td><td>'+(p.note?esc(p.note):'<span class="sub">No note</span>')+'</td><td>'+esc(uname(p.by))+'<span class="sub">'+fmtT(p.at)+'</span></td><td><button class="btn small" data-rmprospect="'+l.id+'">Remove</button></td></tr>'});
+    h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(l.project||l.want)+'</td><td>'+pill(l.status)+'</td><td>'+w+'</td><td>'+dd(p.rv)+'</td><td>'+dd(p.bk)+'</td><td>'+(p.note?esc(p.note):'<span class="sub">No note</span>')+'</td><td>'+esc(uname(p.by))+'<span class="sub">'+fmtT(p.at)+'</span></td><td><button class="btn small" data-rmprospect="'+l.id+'">Remove</button></td></tr>'});
   return h+'</tbody></table></div></div>';
 }
 function pendingRegs(){return regReqs.filter(function(q){return q.status==='pending'})}
@@ -1061,7 +1182,7 @@ function bookingTab(){
   if(!rows.length&&drRange())h+='<div class="empty">No bookings on these dates. Tap All time to see everything.</div>';
   else if(!rows.length)h+='<div class="empty">No leads at Booking yet. Change a lead\'s status to Booking, or save a booking inside the lead.</div>';
   else{h+='<div class="scroll"><table><thead><tr><th>Lead</th><th>Stage</th><th>Property</th><th>Unit no.</th><th>Date</th><th>Agreement value</th><th>Sale value</th><th>Brokerage</th><th>Documents</th><th>Agents</th></tr></thead><tbody>';
-    rows.forEach(function(r){var b=r.b;h+='<tr class="click" data-open="'+r.l.id+'"><td><b>'+esc(r.l.name)+'</b><span class="sub">'+esc(r.l.phone)+'</span></td><td>'+pill(r.l.status)+'</td><td>'+(b?esc(b.prop):'<span class="sub">Details not added yet</span>')+'</td><td>'+(b?esc(b.unit||''):'')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+(b&&b.brk!=null?b.brk+'%':'')+'</td><td>'+(docsOf(r.l.id).length||'<span class="sub">None</span>')+'</td><td>'+(r.l.agents.map(uname).map(esc).join(', ')||'<span class="sub">Not given yet</span>')+'</td></tr>'});
+    rows.forEach(function(r){var b=r.b;h+='<tr class="click" data-open="'+r.l.id+'"><td>'+nm(r.l.name)+'<span class="sub">'+esc(r.l.phone)+'</span></td><td>'+pill(r.l.status)+'</td><td>'+(b?esc(b.prop):'<span class="sub">Details not added yet</span>')+'</td><td>'+(b?esc(b.unit||''):'')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+(b&&b.brk!=null?b.brk+'%':'')+'</td><td>'+(docsOf(r.l.id).length||'<span class="sub">None</span>')+'</td><td>'+(r.l.agents.map(uname).map(esc).join(', ')||'<span class="sub">Not given yet</span>')+'</td></tr>'});
     h+='</tbody></table></div><p class="hint" style="padding:8px 14px;margin:0">A lead appears here as soon as its status is Booking. A rebooking cancels the booking it replaces.</p>'}
   return h+'</div>';
 }
@@ -1092,7 +1213,7 @@ function teamAdmin(){
       if(!a.active)act='<button class="btn small" data-restore="'+a.id+'">Restore</button>';
       else act='<button class="btn small" data-edituser="'+a.id+'">Edit</button> '+(confirmRemove===a.id?'<button class="btn danger small" data-remove="'+a.id+'">Yes, remove</button> <button class="btn small" data-cancel="1">Cancel</button>':'<button class="btn danger small" data-ask="'+a.id+'">Remove</button>');
     }else act='<span class="sub">You</span> <button class="btn small" data-edituser="'+a.id+'">Edit name</button>';
-    h+='<tr><td><b>'+esc(a.name)+'</b>'+(a.active?'':'<span class="sub">Removed. History is kept.</span>')+'</td><td>'+esc(a.email)+'</td><td>'+ROLEWORD[a.role]+'</td><td>'+(a.manager_id?esc(uname(a.manager_id)):'')+'</td><td>'+(a.active?open:'')+'</td><td>'+act+'</td></tr>';
+    h+='<tr><td>'+nm(a.name)+''+(a.active?'':'<span class="sub">Removed. History is kept.</span>')+'</td><td>'+esc(a.email)+'</td><td>'+ROLEWORD[a.role]+'</td><td>'+(a.manager_id?esc(uname(a.manager_id)):'')+'</td><td>'+(a.active?open:'')+'</td><td>'+act+'</td></tr>';
   });
   h+='</tbody></table></div></div><div style="height:16px"></div>';
   var pending=allowed.filter(function(e){return !accounts.some(function(a){return a.email===e.email})});
@@ -1109,7 +1230,7 @@ function teamManager(){
   var h='<div class="panel"><h3>Your agents</h3><div class="scroll"><table><thead><tr><th>Agent</th><th>Open leads</th><th>Visits booked</th><th>Follow-ups due</th></tr></thead><tbody>',ag=agentsOf(me.id);
   if(!ag.length)h+='<tr><td colspan="4" class="empty">No agents yet. Ask the admin to add some.</td></tr>';
   ag.forEach(function(u){var ls=leads.filter(function(l){return l.agents.indexOf(u.id)>-1});
-    h+='<tr><td><b>'+esc(u.name)+'</b></td><td>'+ls.filter(isOpen).length+'</td><td>'+ls.filter(function(l){return l.visit}).length+'</td><td>'+follow.filter(function(f){return f.agent===u.id&&!f.done&&f.due<=0}).length+'</td></tr>'});
+    h+='<tr><td>'+nm(u.name)+'</td><td>'+ls.filter(isOpen).length+'</td><td>'+ls.filter(function(l){return l.visit}).length+'</td><td>'+follow.filter(function(f){return f.agent===u.id&&!f.done&&f.due<=0}).length+'</td></tr>'});
   return h+'</tbody></table></div></div><p class="hint">Managers cannot add or remove people. Only the admin can.</p>';
 }
 /* ---------- booking documents (managers and admin upload, only admin downloads) ---------- */
@@ -1186,7 +1307,7 @@ function loansBody(){
   if(!list.length)h+='<div class="empty">'+(all.length?'No customers in this group.':'No completed bookings yet. A customer appears here as soon as a booking is saved for them.')+'</div>';
   else{h+='<div class="scroll"><table><thead><tr><th>Customer</th><th>Project</th><th>Booked on</th><th>Agreement value</th><th>Sale value</th><th>Loan needed</th><th>Bank</th><th>Loan amount</th><th>Loan status</th><th>Documents</th></tr></thead><tbody>';
     list.forEach(function(l){var b=lastB(l),c=LN(l.id);
-      h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(b?b.prop:'')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+loanNeeds(c)+'</td><td>'+esc(c?c.bank:'')+'</td><td>'+(c&&c.amount!=null?inr(c.amount):'')+'</td><td>'+loanPill(c)+'</td><td>'+(docsOf(l.id,'loan').length||'<span class="sub">None</span>')+'</td></tr>'});
+      h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(b?b.prop:'')+'</td><td>'+(b?fmt(b.date):'')+'</td><td>'+(b?inr(b.agr):'')+'</td><td>'+(b?inr(b.sale):'')+'</td><td>'+loanNeeds(c)+'</td><td>'+esc(c?c.bank:'')+'</td><td>'+(c&&c.amount!=null?inr(c.amount):'')+'</td><td>'+loanPill(c)+'</td><td>'+(docsOf(l.id,'loan').length||'<span class="sub">None</span>')+'</td></tr>'});
     h+='</tbody></table></div>'}
   return h+'</div>';
 }
@@ -1348,7 +1469,7 @@ function visitRows(list,desc){
       if(v.date>=t)act='<button class="btn small" data-ics="'+v.id+'">Remind me</button> ';
       if(canEdit(l))act+='<button class="btn primary small" data-vstat="'+v.id+'|done">Visited</button> <button class="btn small" data-vstat="'+v.id+'|missed">Missed</button> <button class="btn small" data-vstat="'+v.id+'|cancelled">Cancel</button>';
     }
-    h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+fmt(localDate(v.date))+'<span class="sub">'+SLOT[v.slot].t+'</span></td><td>'+esc(v.prop||l.project||'')+'</td><td>'+esc(uname(v.agent))+'</td><td>'+vPill(st)+'</td><td>'+act+'</td></tr>';
+    h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+fmt(localDate(v.date))+'<span class="sub">'+SLOT[v.slot].t+'</span></td><td>'+esc(v.prop||l.project||'')+'</td><td>'+esc(uname(v.agent))+'</td><td>'+vPill(st)+'</td><td>'+act+'</td></tr>';
   });
   return h+'</tbody></table></div>';
 }
@@ -1386,12 +1507,13 @@ function queueBody(){
   var pb=personSelect('vprs',vPerson),h=(pb?'<div class="filters">'+pb+'</div>':'')+'<div class="stats">'+tile(total,'Leads in queue','data-jump="plist"')+tile(people.length,'People with a queue','data-jump="plist"')+'</div>';
   h+='<p class="hint">When several leads are given to one person, the newest comes first and the rest wait here. The next lead opens when the person gives feedback on the current one.</p><div class="panel" id="plist"><h3>Waiting leads, person by person</h3>';
   if(!people.length)return h+'<div class="empty">The queue is empty. Nobody has leads waiting.</div></div>';
-  h+='<div class="scroll"><table><thead><tr><th>Order</th><th>Lead</th><th>Project</th><th>Waiting since</th><th>Status</th></tr></thead><tbody>';
+  h+='<div class="scroll"><table><thead><tr><th>Order</th><th>Lead</th><th>Project</th><th>Waiting since</th><th>Status</th><th>Move to another person</th></tr></thead><tbody>';
+  var pool=users.filter(function(u){return u.active&&(u.role==='manager'||u.role==='agent'||u.role==='loan')});
   people.forEach(function(b){
-    h+='<tr class="grp"><td colspan="5">'+esc(uname(b.u))+' · '+b.wait.length+' waiting</td></tr>';
-    var row=function(r,ord,stx){var l=LD(r.lead_id);return '<tr'+(l?' class="click" data-open="'+l.id+'"':'')+'><td>'+ord+'</td><td><b>'+esc(l?l.name:'Lead '+r.lead_id)+'</b>'+(l?'<span class="sub">'+esc(l.phone)+'</span>':'')+'</td><td>'+esc(l?(l.project||l.want):'')+'</td><td>'+esc(fmtT(r.queued_at))+'<span class="sub">'+ago(daysAgo(r.queued_at))+'</span></td><td>'+stx+'</td></tr>'};
-    b.now.forEach(function(r){h+=row(r,'Now','<span class="pill" data-s="negotiating">Needs feedback</span>')});
-    b.wait.slice().sort(function(x,y){return x.queued_at<y.queued_at?-1:(x.queued_at>y.queued_at?1:x.lead_id-y.lead_id)}).forEach(function(r,i){h+=row(r,'#'+(i+1),'<span class="pill" data-s="new">Waiting</span>')});
+    h+='<tr class="grp"><td colspan="6">'+esc(uname(b.u))+' · '+b.wait.length+' waiting</td></tr>';
+    var row=function(r,ord,stx,mv){var l=LD(r.lead_id);return '<tr'+(l?' class="click" data-open="'+l.id+'"':'')+'><td>'+ord+'</td><td><b>'+esc(l?l.name:'Lead '+r.lead_id)+'</b>'+(l?'<span class="sub">'+esc(l.phone)+'</span>':'')+'</td><td>'+esc(l?(l.project||l.want):'')+'</td><td>'+esc(fmtT(r.queued_at))+'<span class="sub">'+ago(daysAgo(r.queued_at))+'</span></td><td>'+stx+'</td><td data-label="Move">'+(mv?'<div class="mvbox" data-stop="1"><select id="mv_'+r.lead_id+'_'+r.user_id+'" aria-label="Move this lead to" data-stop="1"><option value="">Choose person</option>'+pool.filter(function(u){return u.id!==r.user_id}).map(function(u){return '<option value="'+u.id+'">'+esc(u.name)+' ('+(ROLEWORD[u.role]||u.role).toLowerCase()+')</option>'}).join('')+'</select><button class="btn primary small" data-qmove="'+r.lead_id+'|'+r.user_id+'">Move</button><button class="btn small" data-release="'+r.lead_id+'|'+r.user_id+'">Release now</button></div>':'')+'</td></tr>'};
+    b.now.forEach(function(r){h+=row(r,'Now','<span class="pill" data-s="negotiating">Needs feedback</span>',false)});
+    b.wait.slice().sort(function(x,y){return x.queued_at<y.queued_at?-1:(x.queued_at>y.queued_at?1:x.lead_id-y.lead_id)}).forEach(function(r,i){h+=row(r,'#'+(i+1),'<span class="pill" data-s="new">Waiting</span>',true)});
   });
   return h+'</tbody></table></div></div>';
 }
@@ -1545,12 +1667,12 @@ function body(){
     h+='<div class="panel"><h3>Follow-ups due</h3>';
     if(!mine.length)h+='<div class="empty">Nothing due. Open My leads to plan your next calls.</div>';
     else{h+='<div class="scroll"><table><thead><tr><th>Lead</th><th>What to do</th><th>Due</th><th></th></tr></thead><tbody>';
-      mine.forEach(function(f){var l=LD(f.lead);if(!l)return;h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(f.note)+'</td><td>'+(f.due<0?'<span class="pill late">Overdue</span>':'Today')+'</td><td><button class="btn small" data-done="'+f.id+'">Mark done</button></td></tr>'});
+      mine.forEach(function(f){var l=LD(f.lead);if(!l)return;h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+esc(f.note)+'</td><td>'+(f.due<0?'<span class="pill late">Overdue</span>':'Today')+'</td><td><button class="btn small" data-done="'+f.id+'">Mark done</button></td></tr>'});
       h+='</tbody></table></div>'}
     h+='</div><div style="height:16px"></div><div class="panel"><h3>Site visits booked</h3>';
     if(!vis.length)h+='<div class="empty">No visits booked. Open a lead to book one.</div>';
     else{h+='<div class="scroll"><table><thead><tr><th>Lead</th><th>When</th><th>Looking for</th></tr></thead><tbody>';
-      vis.forEach(function(l){h+='<tr class="click" data-open="'+l.id+'"><td><b>'+esc(l.name)+'</b><span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+fmt(localDate(l.visit.date))+', '+l.visit.slot+'</td><td>'+esc(l.want)+'</td></tr>'});
+      vis.forEach(function(l){h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+fmt(localDate(l.visit.date))+', '+l.visit.slot+'</td><td>'+esc(l.want)+'</td></tr>'});
       h+='</tbody></table></div>'}
     h+='</div>';
   }
@@ -1766,15 +1888,103 @@ function editForm(){
     '<label for="eu_mgr">Reports to (for agents)</label><select id="eu_mgr"'+(a.id===me.id?' disabled':'')+'><option value="">No manager</option>'+mgrs.map(function(u){return '<option value="'+u.id+'"'+(a.manager_id===u.id?' selected':'')+'>'+esc(u.name)+'</option>'}).join('')+'</select>'+
     '<div class="row" style="margin-top:12px"><button class="btn primary" data-saveuser="'+a.id+'">Save</button></div></div></aside>';
 }
-function render(){render0();navSync()}
+/* ---------- help assistant (answers from a built-in guide, no data leaves the app) ---------- */
+var HELPLOG=[],helpOpen=false;
+var KB=[
+ {k:['add lead','new lead','create lead','enter lead','add a lead','add customer'],q:'How do I add a lead?',a:'Tap the red <b>+ Add lead</b> button at the top. Fill the name and mobile number, choose the project, then save. The admin can also pick who gets the lead in the red box at the top of the form. A lead you add as a manager stays with you; a lead an agent adds waits for the admin to give it to someone.'},
+ {k:['assign','give lead','who has','reassign','change agent','change manager','wrong person','give this lead'],q:'How do I give a lead to someone?',roles:['admin'],a:'Open the lead and use <b>Change who has this lead</b>: pick the manager and agents, then tap <b>Save assignment</b>. Leave everything empty to send it back to your inbox. For new leads in the Inbox tab, pick people in the row and tap Give.',go:['inbox','Open Inbox']},
+ {k:['queue','waiting','wait','next lead','held','several leads'],q:'What is the queue?',a:'When several leads are given to one person, only the newest one opens. The rest wait in that person\'s queue. The next lead opens when the person writes a note or changes the status on the lead in front of them. The admin sees every queue in the <b>Queue</b> tab and can open a lead at once with <b>Release now</b>.'},
+ {k:['move queue','move lead','queued lead','transfer','another person queue','shift lead'],q:'Can I move a waiting lead to another person?',roles:['admin'],a:'Yes. In the <b>Queue</b> tab, find the waiting lead, pick the new person in the <b>Move to</b> box and tap <b>Move</b>. The lead leaves the old queue and goes to the new person (it waits there too if that person is busy).',go:['queue','Open Queue']},
+ {k:['status','change status','update lead','tag','contacted','negotiating','stage'],q:'How do I change a lead\'s status?',a:'Open the lead, go to the <b>Update</b> section, pick the new status and save. Choosing <b>Other</b> asks you to type the reason. Choosing <b>Visit booked</b> or <b>Revisit</b> asks for the date. Booking asks for the booking details.'},
+ {k:['note','feedback','comment','write note','remark'],q:'How do I write feedback on a lead?',a:'Open the lead, go to <b>Notes</b> and type what the customer said, then save. The newest note shows in the <b>Recent feedback</b> column of the lead list, coloured by the lead\'s status. Writing a note also opens the next lead in your queue.'},
+ {k:['follow','follow-up','followup','call back','callback','reminder lead'],q:'How do I set a follow-up?',a:'Open the lead, go to <b>Follow-ups</b>, pick the date and add a short note. Due follow-ups show in the top banner and on the Today tab.'},
+ {k:['visit','site visit','book visit','schedule visit'],q:'How do I book a site visit?',a:'Open the lead and set the status to <b>Visit booked</b>. Pick the date and the time of day. The customer must be <b>Registered</b> for that project first, otherwise the app will ask you to send a registration request. Booked visits appear in <b>Visit schedule</b>.',go:['schedule','Open Visit schedule']},
+ {k:['visited','missed','cancel visit','mark visit','visits done','not updated','update visit'],q:'How do I mark a visit as done or missed?',a:'Go to <b>Visit schedule</b> or <b>Visits done</b>. On the visit row tap <b>Visited</b>, <b>Missed</b> or <b>Cancel</b>. Past visits that nobody updated show as <b>Not updated yet</b> in Visits done.',go:['vdone','Open Visits done']},
+ {k:['revisit','second visit','visit again'],q:'What is a revisit?',a:'A revisit is when a customer who already saw the site wants to see it again. Set the lead\'s status to <b>Revisit</b> and pick the date. It shows in the <b>Revisits</b> tab.',go:['revisits','Open Revisits']},
+ {k:['booking','book flat','rebooking','agreement','sale value','brokerage','unit'],q:'How do I record a booking?',a:'Open the lead and set the status to <b>Booking</b>, or use <b>Bookings</b> inside the lead. Enter the property, unit number, date, agreement value, sale value and brokerage %. A rebooking replaces the earlier booking. All of them appear in the <b>Booking</b> tab.',go:['booking','Open Booking']},
+ {k:['document','upload','file','agreement copy','aadhaar','pan'],q:'Where do booking documents go?',a:'Managers and the admin add the booked customer\'s documents inside the lead under Bookings. Only the admin can download or delete them.'},
+ {k:['registration','register','registered','duplicate','request registration','chat'],q:'How does lead registration work?',a:'Open the lead, go to <b>Lead registration</b> and send a request for the project. The admin answers <b>Registered</b> or <b>Duplicate</b> and writes a message. After that, you and the admin can chat in the same box. A customer must be Registered before a visit can be booked.'},
+ {k:['prospect','expected','likely to book','hot lead'],q:'What is a prospect?',a:'A prospect is a customer likely to book. Open the lead, go to <b>Prospect</b>, give <b>both</b> dates (expected revisit and expected booking) and tap <b>Submit prospect</b>. The admin sees the list in the <b>Prospects</b> tab.'},
+ {k:['date','today','this week','week','month','year','calendar','filter date','particular date'],q:'How does the date bar work?',a:'The bar under the header filters everything on every tab and also the numbers in the boxes. Tap <b>Today</b>, <b>This week</b>, <b>This month</b>, <b>This year</b> or <b>All time</b>, or pick one date. Use the arrows to move to the earlier or later day, week, month or year.'},
+ {k:['tile','box','number','count','tap box','click box'],q:'What do the number boxes do?',a:'Every box with an arrow is tappable. It opens the matching tab, or filters the list below it. Tap a filter box again to clear it.'},
+ {k:['report','excel','download','export','csv','data'],q:'How do I see reports or download data?',a:'Open <b>Reports</b> to see leads by status and by person for a period. The admin can download Excel files from the <b>Download data</b> tab.'},
+ {k:['loan','bank','loan manager','sanction','disbursed'],q:'How do loan details work?',a:'The loan manager opens a booked customer in the <b>Loans</b> tab and saves the customer\'s need, bank and amount. After the first save those three are locked. Only the loan status and the note can change. The admin can correct mistakes.',go:['loans','Open Loans']},
+ {k:['remind','reminder','alarm','calendar reminder','remind me','alert'],q:'How do I get a reminder for a visit?',a:'On the visit row tap <b>Remind me</b>, choose the visit time and when to be reminded, then tap <b>Set reminder</b>. Open the downloaded file and your phone calendar adds the visit with your reminder and one more automatic reminder 1 hour before.'},
+ {k:['password','forgot','reset','login','sign in','cant login','otp','access','request access','sign up','register account'],q:'I cannot sign in',a:'Tap <b>Forgot your password?</b> on the sign-in page and follow the email. New people tap <b>New here? Request access</b>, enter the email code, then wait for the admin to approve. If it still fails, tell the admin.'},
+ {k:['install','home screen','icon','app','add to home','phone'],q:'How do I install the app on my phone?',a:'Open the CRM link in Chrome and choose <b>Install app</b> (or <b>Add to Home screen</b>) from the menu. On iPhone use Safari, tap Share, then <b>Add to Home Screen</b>. If you still see an old icon, remove the app and add it again.'},
+ {k:['dark','theme','text size','large','font','settings','night'],q:'How do I change the look or text size?',a:'Open <b>Settings</b> (top right). You can choose light or dark theme and bigger text there.',go:['settings','Open Settings']},
+ {k:['search','find','filter','person','agent wise','by agent'],q:'How do I find a lead or filter by person?',a:'Use the search box on the lead lists (name, mobile or project). The admin and managers can also use the <b>Person</b> box to see one person\'s leads, then tap the boxes in the summary to dig deeper.'},
+ {k:['delete','remove lead','project locked','change project'],q:'Can I delete a lead or change its project?',roles:['admin'],a:'Only the admin can delete a lead (open the lead, scroll to the bottom) or change a project name after it is saved.'},
+ {k:['team','agents','approve','user','new user','manager agent','add agent','add user'],q:'How do I manage my team?',roles:['admin','manager'],a:'Open the <b>Team</b> tab (first tab). The admin approves new people and sets their role. A manager sees and manages his own agents there.',go:['team','Open Team']},
+ {k:['call','whatsapp','copy','contact','phone number'],q:'How do I call or WhatsApp a customer?',a:'Every lead row has <b>Call</b>, <b>WhatsApp</b> and <b>Copy number</b> buttons. Tap them directly without opening the lead.'},
+ {k:['inbox','new leads arrive','unassigned'],q:'What is the Inbox?',roles:['admin'],a:'Every new lead arrives in the admin\'s Inbox first. Give it to a manager or agent from there.',go:['inbox','Open Inbox']}
+];
+function helpRole(x){return !x.roles||x.roles.indexOf(me.role)>-1}
+function helpScore(t,x){var s=0;x.k.forEach(function(k){if(t.indexOf(k)>-1)s+=k.split(' ').length+1;else{var w=k.split(' ');if(w.length>1&&w.every(function(a){return t.indexOf(a)>-1}))s+=w.length}});return s}
+function helpFind(t){
+  t=String(t||'').toLowerCase().replace(/[^a-z0-9\s-]/g,' ');var best=null,bs=0;
+  KB.forEach(function(x){if(!helpRole(x))return;var s=helpScore(t,x);if(s>bs){bs=s;best=x}});return best;
+}
+function helpChips(){var base=['add lead','status','visit','prospect','registration','date bar'];if(me.role==='admin')base=['add lead','assign','queue','registration','prospect','date bar'];else if(me.role==='loan')base=['loan','status','note','date bar','install','password'];
+  var out=[];base.forEach(function(b){var x=helpFind(b);if(x&&out.indexOf(x)<0)out.push(x)});return out}
+function helpMsgHtml(m){
+  if(m.me)return '<div class="hb me">'+esc(m.t)+'</div>';
+  return '<div class="hb bot">'+m.t+(m.go?'<button type="button" class="hgo" data-hgo="'+m.go[0]+'">'+m.go[1]+'</button>':'')+'</div>';
+}
+function helpBody(){
+  var h='';
+  if(!HELPLOG.length)h+='<div class="hb bot"><b>Hi '+esc(String(me.name||'').split(/\s+/)[0])+'!</b> I am the Reja help assistant. Ask me how to do something in this CRM, or tap a question below.</div>';
+  HELPLOG.forEach(function(m){h+=helpMsgHtml(m)});
+  if(helpTyping)h+='<div class="hb bot typing"><i></i><i></i><i></i></div>';
+  return h;
+}
+var helpTyping=false;
+function helpDraw(stay){
+  var b=document.getElementById('help_body');if(!b)return;b.innerHTML=helpBody();
+  var c=document.getElementById('help_chips');if(c)c.innerHTML=helpChips().map(function(x,i){return '<button type="button" data-hask="'+KB.indexOf(x)+'">'+esc(x.q)+'</button>'}).join('');
+  if(!stay)b.scrollTop=b.scrollHeight;
+}
+function helpAnswer(x,txt){
+  HELPLOG.push({me:true,t:txt});helpTyping=true;helpDraw();
+  setTimeout(function(){helpTyping=false;
+    if(x)HELPLOG.push({t:x.a,go:x.go&&x.go[0]&&tabsFor().some(function(t){return t[0]===x.go[0]})?x.go:null});
+    else HELPLOG.push({t:'I could not find that in my guide. Try asking with simple words such as <i>add lead</i>, <i>visit</i>, <i>booking</i> or <i>reminder</i>, or tap one of the questions below. For anything else, ask your admin.'});
+    helpDraw()},650);
+}
+function helpSync(){
+  var fab=document.getElementById('helpfab'),pan=document.getElementById('helppan');
+  if(view!=='app'){if(fab)fab.remove();if(pan)pan.remove();helpOpen=false;return}
+  if(!fab){fab=document.createElement('button');fab.id='helpfab';fab.type='button';fab.setAttribute('aria-label','Open help assistant');fab.setAttribute('data-helpopen','1');
+    fab.innerHTML='<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><path d="M8 24 24 10l16 14v14H8z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 38V28h8v10" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="24" cy="21" r="2.4" fill="#fff"/></svg><span class="hf-q">?</span>';
+    document.body.appendChild(fab)}
+}
+function helpPanel(){
+  var pan=document.getElementById('helppan');if(pan){pan.remove();helpOpen=false;return}
+  pan=document.createElement('div');pan.id='helppan';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Help assistant');
+  pan.innerHTML='<div class="hp-head"><img src="logo.png" alt=""><div><b>Reja help</b><small>Ask how to use the CRM</small></div><button type="button" data-helpclose="1" aria-label="Close help">&times;</button></div><div id="help_body" class="hp-body"></div><div id="help_chips" class="hp-chips"></div><form class="hp-in" data-form="helpsend"><input type="text" id="help_in" maxlength="120" autocomplete="off" placeholder="Type your question, for example: how to book a visit" aria-label="Your question"><button class="btn primary" type="submit">Ask</button></form>';
+  document.body.appendChild(pan);helpOpen=true;helpDraw();var i=document.getElementById('help_in');if(i&&window.innerWidth>640)i.focus();
+}
+function skyline(){
+  var o='',w=0,add=function(x,y,wd,ht,cols,rows){o+='<rect x="'+x+'" y="'+y+'" width="'+wd+'" height="'+ht+'" class="ol"/>';for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){var wx=x+10+c*((wd-20)/cols),wy=y+12+r*((ht-22)/rows);w++;o+='<rect class="wn" style="animation-delay:'+(((w*37)%90)/10).toFixed(1)+'s;animation-duration:'+(4+(w%5))+'s" x="'+wx.toFixed(1)+'" y="'+wy.toFixed(1)+'" width="7" height="8" rx="1"/>'}};
+  add(150,118,54,72,2,3);add(214,60,62,130,2,5);add(100,138,40,52,2,2);add(470,112,40,78,2,3);
+  o+='<path class="ol" d="M300 96 378 36l78 60v94H300zM356 190v-44h44v44M378 36V16"/><rect class="wn" style="animation-delay:1.2s" x="318" y="112" width="22" height="18" rx="2"/><rect class="wn" style="animation-delay:3.1s" x="416" y="112" width="22" height="18" rx="2"/><path class="ol" d="M60 190h460"/>';
+  return '<svg class="sky" viewBox="0 0 520 200" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">'+o+'</svg>';
+}
+
+function render(){render0();navSync();helpSync()}
 function render0(){
   var root=document.getElementById('app'),h='';
-  if(view==='boot'){root.innerHTML='<div class="auth splash"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div><p class="hint">Loading…</p></div>';return}
+  if(view==='boot'){root.innerHTML='<div class="auth splash"><div class="sp-ring"></div><div class="sp-card"><img class="sp-logo" src="logo.png" alt="Reja Realty"></div><div class="sp-tag">Customer relationship manager</div><div class="sp-bar"><i></i></div><p class="sp-hint">Opening your workspace</p></div>';return}
   if(view==='login'||view==='reset'){root.innerHTML=authView();return}
   if(view==='blocked'){root.innerHTML='<div class="auth"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div><h1>No access</h1><p class="hint">'+esc(authMsg||'Your account is not active. Ask your admin.')+'</p><button class="btn" data-logout="1">Sign out</button></div>';return}
   var hr=new Date().getHours(),first=String(me.name||'').trim().split(/\s+/)[0]||'there';
-  h+='<header class="hero"><div class="hrow"><img class="logo" src="logo.png" alt="Reja Realty"><div class="hello"><small>'+(hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')+' · '+esc(new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}))+'</small><h1>'+esc(first)+'</h1></div><span class="chip">'+esc((ROLEWORD[me.role]||me.role).toLowerCase())+'</span><button class="btn small" data-tab="settings">Settings</button></div>';
+  h+='<header class="hero">'+skyline()+'<div class="hrow"><img class="logo" src="logo.png" alt="Reja Realty"><div class="hello"><small>'+(hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')+' · '+esc(new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}))+'</small><h1>'+esc(first)+'</h1></div><span class="chip">'+esc((ROLEWORD[me.role]||me.role).toLowerCase())+'</span><button class="btn small" data-tab="settings">Settings</button></div>';
   if(tab!=='settings')h+='<div class="acts">'+(me.role==='admin'?'<button class="btn" data-tab="prospects">Prospects'+(prospects.length?' ('+prospects.length+')':'')+'</button>':'')+'<button class="btn primary" data-addlead="1">+ Add lead</button></div>';
+  var pulse=[],td0=iso(new Date()),fu=follow.filter(function(f){return f.agent===me.id&&!f.done&&f.due<=0}).length,vt=visits.filter(function(v){return v.status==='booked'&&v.date===td0}).length;
+  if(me.role==='admin'){if(inboxList().length)pulse.push([inboxList().length+' waiting in inbox','inbox']);if(pendingRegs().length)pulse.push([pendingRegs().length+' registration request'+(pendingRegs().length>1?'s':''),'regreq'])}
+  if(fu&&me.role!=='admin'&&me.role!=='loan')pulse.push([fu+' follow-up'+(fu>1?'s':'')+' due',me.role==='agent'?'today':'leads']);
+  if(vt)pulse.push([vt+' visit'+(vt>1?'s':'')+' today','schedule']);
+  if(tab!=='settings')h+='<div class="pulse">'+(pulse.length?pulse.map(function(x){return '<button type="button" data-tab="'+x[1]+'">'+x[0]+'</button>'}).join(''):'<span>You are all caught up.</span>')+'</div>';
   h+='</header>';
   if(loadErr)h+='<div class="msg err" role="status">'+esc(loadErr)+'</div>';
   if(flash&&!(addOpen||openLead))h+='<div class="msg'+(flashErr?' err':'')+'" role="status">'+esc(flash)+'</div>';
@@ -1805,7 +2015,7 @@ async function enter(){
       else if(st==='rejected'){view='blocked';authMsg='The admin did not approve you. You are not allowed to use this app.';render();return}
     }
     if(!me||!me.active){view='blocked';authMsg=me?'Your account is not active. Ask your admin.':'This account is not set up in the CRM. Ask your admin to approve your email.';render();return}
-    await reload();loadErr='';view='app';tab=defTab();openLead=null;addOpen=false;editUser=null;person='';navSig='';startAlerts();
+    await reload();loadErr='';view='app';document.body.classList.add('intro');setTimeout(function(){document.body.classList.remove('intro')},2200);tab=defTab();openLead=null;addOpen=false;editUser=null;person='';navSig='';startAlerts();
   }catch(e){view='login';authErr=true;authMsg=friendly(e);S=null}
   render();
 }
@@ -1834,7 +2044,7 @@ var H={
   mode:function(d){authMode=d.mode;authMsg='';render()},
   logout:function(){signOut()},
   refresh:function(){act(async function(){},'Up to date.')},
-  tab:function(d){flash='';setMsg='';query='';vStat='all';vWin='all';prF='all';tab=d.tab;openLead=null;editUser=null;confirmRemove=null;render()},
+  tab:function(d){flash='';setMsg='';query='';vStat='all';vWin='all';prF='all';pSpec='';tab=d.tab;openLead=null;editUser=null;confirmRemove=null;render()},
   open:function(d,t,e){if(e.target.closest('button,select,input,label,a'))return;flash='';openLead=+d.open;render()},
   copyphone:function(d,el){var t=d.copyphone;var done=function(){snack('Number copied: +'+t)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText('+'+t).then(done,done)}else{try{var x=document.createElement('textarea');x.value='+'+t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}catch(e){}done()}},
   resend:function(){A.sendcode()},
@@ -1920,6 +2130,19 @@ var H={
     if(bk<rv){say('The booking date cannot be earlier than the revisit date.',true);render();return}
     act(function(){return rpc('add_prospect',{p_lead:id,p_note:nt||null,p_revisit:rv,p_booking:bk})},function(){prDraft=null;return 'Prospect saved with both dates.'})},
   rmprospect:function(d){act(function(){return rpc('remove_prospect',{p_lead:+d.rmprospect})},'Removed from prospects.')},
+  stop:function(){},
+  helpopen:function(){helpPanel()},
+  helpclose:function(){helpPanel()},
+  hask:function(d){var x=KB[+d.hask];if(x)helpAnswer(x,x.q)},
+  hgo:function(d){helpPanel();H.tab({tab:d.hgo});render()},
+  qmove:function(d){var x=d.qmove.split('|'),to=val('mv_'+x[0]+'_'+x[1]);if(!to){say('Pick the new person first.',true);return render()}
+    act(function(){return rpc('admin_move_queued_lead',{p_lead:+x[0],p_from:x[1],p_to:to})},'Lead moved to '+uname(to)+'.')},
+  psgo:function(d){var g=d.psgo;
+    if(g==='sched'){vPerson=person;vStat='all';vWin='all';tab='schedule'}
+    else if(g==='booking'){bkPerson=person;tab='booking'}
+    else if(g.indexOf('status:')===0){filter=g.slice(7);pSpec=''}
+    else{pSpec=g==='all'?'':g;filter='all'}
+    render()},
   vwin:function(d){vWin=d.vwin;vStat='all';render()},
   vsf:function(d){vStat=(vStat===d.vsf?'all':d.vsf);vWin='all';render()},
   prf:function(d){prF=(prF===d.prf?'all':d.prf);render()},
