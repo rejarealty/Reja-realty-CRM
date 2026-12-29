@@ -146,7 +146,7 @@ td .sub{color:var(--muted);font-size:13px;display:block}
 .pill[data-s="booking"],.pill[data-s="rebooking"],.pill[data-s="closed_won"]{background:var(--good-bg);color:var(--good)}
 .fb{min-width:170px;font-size:14px;line-height:1.35;border-left:4px solid transparent}
 .fb[data-s="new"]{background:var(--info-bg);border-left-color:var(--info)}
-.fb[data-s="contacted"],.fb[data-s="negotiating"]{background:#fff3c4;color:#5c4400;border-left-color:#e3a21a}
+.fb[data-s="contacted"],.fb[data-s="negotiating"]{background:var(--warn-bg);color:var(--warn);border-left-color:#e3a21a}
 .fb[data-s="visit_booked"],.fb[data-s="visited"],.fb[data-s="revisit"]{background:var(--soft);border-left-color:var(--red)}
 .fb[data-s="booking"],.fb[data-s="rebooking"]{background:var(--good-bg);color:var(--good);border-left-color:var(--good)}
 .fb[data-s="other"]{background:var(--neutral-bg);border-left-color:var(--muted)}
@@ -246,6 +246,127 @@ input.ro{background:var(--neutral-bg);color:var(--muted)}
 .linkbtn{background:none;border:0;padding:4px 0;color:var(--red);cursor:pointer;font-weight:500;text-decoration:underline}
 .form input[type=email],.form input[type=password]{width:100%}
 .row input[type=email]{min-width:200px}
+</style>
+<style id="skin">
+/* ===== Reja Realty CRM skin: brochure-style, glass panels, logo watermark ===== */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap");
+:root{--display:"Fraunces",Georgia,"Times New Roman",serif;--glass:rgba(255,255,255,.80);--line2:rgba(18,40,74,.10);
+ --navy-g:linear-gradient(135deg,#0e1f48 0%,#173670 60%,#24509f 100%);--red-g:linear-gradient(135deg,#cf1a31 0%,#9a0f1f 100%);
+ --sh1:0 1px 2px rgba(14,30,69,.05),0 10px 28px -12px rgba(14,30,69,.18);--sh2:0 2px 4px rgba(14,30,69,.06),0 18px 36px -14px rgba(14,30,69,.28);--wm-op:.05}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(23,30,41,.78);--line2:rgba(255,255,255,.08);--wm-op:.05}}
+:root[data-theme="dark"]{--glass:rgba(23,30,41,.78);--line2:rgba(255,255,255,.08);--wm-op:.05}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(900px 480px at 92% -8%,rgba(36,80,159,.16),transparent 62%),radial-gradient(760px 520px at -8% 18%,rgba(166,17,31,.08),transparent 60%),var(--bg);min-height:100vh;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:url(logo.png) center 58%/min(78vw,640px) no-repeat;opacity:var(--wm-op)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{filter:invert(1) grayscale(1);mix-blend-mode:screen}}
+:root[data-theme="dark"] body::before{filter:invert(1) grayscale(1);mix-blend-mode:screen}
+#app,.wrap,.auth{position:relative;z-index:1}
+
+/* ---------- hero header ---------- */
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:18px 22px 20px;margin:6px 0 18px;color:#fff;background:radial-gradient(520px 260px at 100% 0%,rgba(224,52,74,.42),transparent 62%),var(--navy-g);box-shadow:0 24px 44px -22px rgba(14,30,69,.7)}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.9;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 200' fill='none' stroke='white' stroke-opacity='.17' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M300 190V92l78-58 78 58v98M268 190h232M340 190v-52h76v52M378 34V14M356 112h44'/%3E%3Cpath d='M170 190V70h62v120M186 90h8M206 90h8M186 112h8M206 112h8M186 134h8M206 134h8M100 190V120h50v70M114 138h8M130 138h8'/%3E%3Cpath d='M500 190v-70h-34v70M0 190h520' stroke-opacity='.12'/%3E%3C/svg%3E") right -10px bottom -4px/auto 112% no-repeat}
+.hero>*{position:relative;z-index:1}
+.hero .hrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hero .logo{height:54px;width:auto;background:#fff;border-radius:14px;padding:4px 9px;margin:0;box-shadow:0 6px 18px -6px rgba(0,0,0,.4)}
+.hero .hello{flex:1 1 180px;min-width:0}
+.hero .hello small{display:block;font-size:14px;opacity:.78}
+.hero .hello h1{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(24px,5.4vw,36px);line-height:1.1;letter-spacing:-.3px;overflow-wrap:anywhere}
+.hero .chip{display:inline-block;border-radius:999px;padding:3px 13px;font-size:13px;font-weight:600;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;text-transform:capitalize}
+.hero .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.hero .btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.34);color:#fff;backdrop-filter:blur(4px)}
+.hero .btn:hover{background:rgba(255,255,255,.22);border-color:#fff}
+.hero .btn.primary{background:var(--red-g);border-color:transparent;box-shadow:0 10px 22px -8px rgba(207,26,49,.8)}
+.hero .btn.primary:hover{filter:brightness(1.08)}
+
+/* ---------- controls ---------- */
+.btn{border-radius:999px;padding:8px 18px;font-weight:600;transition:transform .15s,box-shadow .15s,border-color .15s,background .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--sh1)}
+.btn:active{transform:none}
+.btn.primary{background:var(--red-g);border-color:transparent;color:#fff;box-shadow:0 8px 18px -8px rgba(166,17,31,.75)}
+.btn.small{padding:5px 13px}
+select,input[type=text],input[type=date],input[type=time],input[type=password],input[type=email],input[type=number],textarea{border-radius:12px;border:1px solid var(--line);padding:9px 12px;transition:border-color .15s,box-shadow .15s;background:var(--surface)}
+select:focus,input:focus,textarea:focus{outline:0;border-color:var(--info);box-shadow:0 0 0 4px color-mix(in srgb,var(--info) 18%,transparent)}
+.srch input{border-radius:999px;padding:11px 38px 11px 18px;box-shadow:var(--sh1)}
+
+/* ---------- tabs ---------- */
+.tabs{position:sticky;top:8px;z-index:6;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:999px;padding:6px;gap:2px;margin:0 0 18px;box-shadow:var(--sh1);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;border-radius:999px;padding:9px 17px;font-weight:600;transition:background .18s,color .18s}
+.tab:hover{background:color-mix(in srgb,var(--info) 8%,transparent);color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--navy-g);color:#fff;box-shadow:0 8px 18px -8px rgba(20,48,106,.8)}
+.tab .n{background:var(--red-g);color:#fff;margin-left:7px}
+
+/* ---------- tiles ---------- */
+.stats{grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:14px;margin-bottom:22px}
+.stat{--acc:#a6111f;position:relative;overflow:hidden;border:1px solid var(--line2);border-radius:22px;padding:18px 18px 15px 22px;background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 9%,var(--surface)) 0%,var(--glass) 62%);box-shadow:var(--sh1);transition:transform .18s,box-shadow .18s}
+.stat::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:5px;border-radius:0 6px 6px 0;background:var(--acc)}
+.stat:nth-child(5n+2){--acc:#173b82}.stat:nth-child(5n+3){--acc:#1d7fe0}.stat:nth-child(5n+4){--acc:#d9961a}.stat:nth-child(5n+5){--acc:#17806d}
+.stat b{white-space:nowrap;font-family:var(--display);font-size:clamp(26px,3.4vw,34px);font-weight:700;letter-spacing:-.8px;margin-bottom:2px}
+.stat span{font-size:14px;font-weight:500}
+.stat.click{cursor:pointer;border-color:var(--line2)}
+.stat.click::after{content:"\203A";position:absolute;right:14px;top:10px;font-size:26px;line-height:1;color:var(--acc);opacity:.55;transition:transform .18s,opacity .18s}
+.stat.click:hover{transform:translateY(-3px);box-shadow:var(--sh2);background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 14%,var(--surface)) 0%,var(--glass) 66%)}
+.stat.click:hover::after{transform:translateX(3px);opacity:1}
+.stat.on{background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 18%,var(--surface)),var(--glass));box-shadow:inset 0 0 0 2px var(--acc),var(--sh1);border-color:transparent}
+
+/* ---------- date bar ---------- */
+.dbar{background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line2);border-radius:22px;padding:12px 14px;box-shadow:var(--sh1);margin-bottom:16px}
+.gpre button{border:1px solid var(--line);background:var(--surface);transition:all .15s}
+.gpre button:hover{border-color:var(--info)}
+.gpre button[aria-pressed=true]{background:var(--navy-g);border-color:transparent;color:#fff;box-shadow:0 8px 16px -8px rgba(20,48,106,.8)}
+.dbar .lbl{font-size:13px}
+
+/* ---------- panels and tables ---------- */
+.panel{background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line2);border-radius:24px;box-shadow:var(--sh1)}
+.panel h3{font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:-.2px;padding:16px 20px;border-bottom:1px solid var(--line2)}
+th{background:transparent;font-weight:600;font-size:13px;color:var(--muted);letter-spacing:.2px;padding:12px 16px;border-bottom:1px solid var(--line2)}
+td{padding:13px 16px;border-bottom:1px solid var(--line2)}
+tbody tr{transition:background .15s}
+tbody tr.click:hover{background:color-mix(in srgb,var(--red) 6%,transparent)}
+tbody tr.click td:first-child b{font-size:16px}
+tr.grp td{background:var(--navy-g);color:#fff;font-family:var(--display);font-weight:600;font-size:15px;padding:9px 18px}
+.pill{padding:3px 11px 3px 9px;font-weight:600}
+.pill::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.75;margin-right:6px;vertical-align:1px}
+.fb{border-radius:0}
+.empty{border:1.5px dashed var(--line);border-radius:18px;margin:16px;padding:30px 16px}
+.alert{border-radius:18px;box-shadow:var(--sh1)}
+.msg{border-radius:14px}
+.setg,.pstat,.rrcard{background:var(--glass);border:1px solid var(--line2);border-radius:20px;box-shadow:var(--sh1)}
+.sec{border-radius:18px;box-shadow:var(--sh1)}
+.cards .pick,.pick{border-radius:18px;box-shadow:var(--sh1)}
+
+/* ---------- drawer, dialogs ---------- */
+.shade{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);background:rgba(8,16,38,.5)}
+.drawer{width:min(540px,100%);border-radius:28px 0 0 28px;border-left:0;box-shadow:-24px 0 70px rgba(8,16,38,.35);background:var(--surface)}
+.drawer h2{font-family:var(--display);font-weight:600;font-size:28px;letter-spacing:-.3px}
+@media (max-width:640px){.drawer{border-radius:0}}
+.mdlbox{border-radius:24px;border-top:0;box-shadow:var(--sh2);position:relative;overflow:hidden}
+.mdlbox::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--red-g)}
+.toast{border-radius:16px;box-shadow:var(--sh2)}
+.jump button{border-radius:999px}
+
+/* ---------- login and splash ---------- */
+.auth{max-width:440px;margin:7vh auto;padding:30px 28px 26px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:32px;box-shadow:var(--sh2)}
+.auth .brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.auth .brand .logo{height:104px;margin:0;padding:6px 10px;border-radius:18px;box-shadow:var(--sh1)}
+.auth h1{font-family:var(--display);font-weight:600;font-size:32px;letter-spacing:-.4px}
+.auth.splash{background:none;border:0;box-shadow:none;backdrop-filter:none}
+.splash .brand{justify-content:center;flex-direction:column}
+.splash .brand .logo{box-shadow:var(--sh2)}
+
+@media (max-width:640px){
+  .hero{border-radius:24px;padding:16px 16px 18px}
+  .hero .logo{height:46px}
+  tbody tr{background:var(--surface);border:1px solid var(--line2);border-radius:18px;margin:10px 12px;padding:12px 14px;box-shadow:var(--sh1)}
+  tbody tr:last-child{border:1px solid var(--line2)}
+  tbody tr.grp{background:none;border:0;box-shadow:none;padding:0;margin:14px 12px 0}
+  tr.grp td{border-radius:14px;padding:9px 16px!important}
+  .stat{padding:15px 14px 12px 18px}
+  td{padding:3px 0 3px 118px;border:0}
+  td[data-label=""]{padding-left:0}
+  td::before{width:110px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -639,7 +760,7 @@ function settingsBody(){
   h+='<div class="setg"><h3>Alerts and alarm</h3><p class="hint" style="margin:0 0 8px">Alerts and the visit alarm work while the CRM is open on your phone, even if the screen is minimised.</p><div class="row">'+
     (nt==='default'?'<button class="btn" data-alerts="1">Turn on phone alerts</button>':'')+'<button class="btn" data-testalarm="1">Test alarm sound</button></div>'+(nt==='denied'?'<p class="hint">Phone alerts are blocked in your browser settings for this site.</p>':'')+'</div>';
   h+='<div class="setg"><h3>Change password</h3>'+(setMsg?'<div class="msg'+(setErr?' err':'')+'" role="status">'+esc(setMsg)+'</div>':'')+'<form class="form" data-form="changepw"><label for="cp1">New password (8 or more characters)</label><input type="password" id="cp1" autocomplete="new-password"><label for="cp2">Type it again</label><input type="password" id="cp2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
-  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 27.</p></div>';
+  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 28.</p></div>';
   h+='<div class="setg"><div class="row"><button class="btn danger" data-logout="1">Sign out</button></div></div>';
   return h;
 }
@@ -1451,14 +1572,14 @@ function queueCount(){return queueRows.filter(function(r){return r.held}).length
 function tile(n,label,attr,on){return '<div class="stat'+(attr?' click':'')+(on?' on':'')+'"'+(attr?' '+attr+' role="button" tabindex="0"':'')+'><b>'+n+'</b><span>'+label+'</span></div>'}
 function stats(){
   var g=!!drRange(),L=g?leads.filter(function(l){return drAny('',l.act)}):leads;
-  var vv=visits.filter(function(v){return v.status!=='cancelled'&&drIn('',v.date)});
+  var vv=visits.filter(function(v){return v.status==='done'&&drIn('',v.date)});
   var nV=vv.filter(function(v){return v.kind==='visit'}).length,nR=vv.filter(function(v){return v.kind==='revisit'}).length;
   var bk=0,sale=0;leads.forEach(function(l){activeB(l).forEach(function(b){if(drIn('',iso(b.date))){bk++;sale+=b.sale||0}})});
   var T=function(t){return 'data-tab="'+t+'"'},s;
-  if(me.role==='admin')s=[[inboxList().length,'Waiting in your inbox',T('inbox')],[L.length,'Leads',T('leads')],[nV,'Visits',T('schedule')],[nR,'Revisits',T('revisits')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')],[queueCount(),'In queue',T('queue')]];
+  if(me.role==='admin')s=[[inboxList().length,'Waiting in your inbox',T('inbox')],[L.length,'Leads',T('leads')],[nV,'Visits done',T('vdone')],[nR,'Revisits done',T('revisits')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')],[queueCount(),'In queue',T('queue')]];
   else if(me.role==='loan')s=[[L.length,'Leads',T('leads')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')]];
-  else if(me.role==='manager')s=[[L.length,'My and team leads',T('leads')],[nV,'My visits',T('schedule')],[nR,'My revisits',T('revisits')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')]];
-  else s=[[follow.filter(function(f){return f.agent===me.id&&!f.done&&f.due<=0}).length,'Follow-ups due',T('today')],[L.length,'My leads',T('leads')],[nV,'My visits',T('schedule')],[nR,'My revisits',T('revisits')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')]];
+  else if(me.role==='manager')s=[[L.length,'My and team leads',T('leads')],[nV,'Visits done',T('vdone')],[nR,'Revisits done',T('revisits')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')]];
+  else s=[[follow.filter(function(f){return f.agent===me.id&&!f.done&&f.due<=0}).length,'Follow-ups due',T('today')],[L.length,'My leads',T('leads')],[nV,'Visits done',T('vdone')],[nR,'Revisits done',T('revisits')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')]];
   return '<div class="stats">'+s.map(function(x){return tile(x[0],x[1],x[2])}).join('')+'</div>';
 }
 function drawer(){
@@ -1651,8 +1772,10 @@ function render0(){
   if(view==='boot'){root.innerHTML='<div class="auth splash"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div><p class="hint">Loading…</p></div>';return}
   if(view==='login'||view==='reset'){root.innerHTML=authView();return}
   if(view==='blocked'){root.innerHTML='<div class="auth"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div><h1>No access</h1><p class="hint">'+esc(authMsg||'Your account is not active. Ask your admin.')+'</p><button class="btn" data-logout="1">Sign out</button></div>';return}
-  h+='<div class="top"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div><div class="who"><span>'+esc(me.name)+'</span><span class="role">'+(ROLEWORD[me.role]||me.role).toLowerCase()+'</span>'+'<button class="btn small" data-tab="settings">Settings</button></div></div>';
-  if(tab!=='settings')h+='<div class="row" style="justify-content:flex-end;margin-bottom:12px">'+(me.role==='admin'?'<button class="btn" data-tab="prospects">Prospects'+(prospects.length?' ('+prospects.length+')':'')+'</button>':'')+'<button class="btn primary" data-addlead="1">+ Add lead</button></div>';
+  var hr=new Date().getHours(),first=String(me.name||'').trim().split(/\s+/)[0]||'there';
+  h+='<header class="hero"><div class="hrow"><img class="logo" src="logo.png" alt="Reja Realty"><div class="hello"><small>'+(hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')+' · '+esc(new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}))+'</small><h1>'+esc(first)+'</h1></div><span class="chip">'+esc((ROLEWORD[me.role]||me.role).toLowerCase())+'</span><button class="btn small" data-tab="settings">Settings</button></div>';
+  if(tab!=='settings')h+='<div class="acts">'+(me.role==='admin'?'<button class="btn" data-tab="prospects">Prospects'+(prospects.length?' ('+prospects.length+')':'')+'</button>':'')+'<button class="btn primary" data-addlead="1">+ Add lead</button></div>';
+  h+='</header>';
   if(loadErr)h+='<div class="msg err" role="status">'+esc(loadErr)+'</div>';
   if(flash&&!(addOpen||openLead))h+='<div class="msg'+(flashErr?' err':'')+'" role="status">'+esc(flash)+'</div>';
   h+=(tab==='settings'?'':reportAlert()+gBar()+stats());
