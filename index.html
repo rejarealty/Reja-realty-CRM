@@ -1024,7 +1024,7 @@ function regSection(l){
   }else if(canEdit(l)){
     var pre2=(l.project&&!mine.some(function(q){return q.key===keyOf(l.project)&&q.status!=='unchecked'}))?l.project:'';
     h+='<div class="form" style="margin-top:10px"><label for="rq_p_sel">Request registration for a project</label>'+projPick('rq_p',pre2)+'<label for="rq_rm">Your mobile number (RM No.)</label><input type="text" id="rq_rm" inputmode="numeric" placeholder="10 digits" value="'+esc(me.phone||'')+'">'+
-      '<label>When will the customer visit? *</label>'+visitPicker()+'<p class="hint" style="margin:10px 0 4px">This is exactly what the admin will receive:</p><pre class="fmt" id="rq_prev">'+esc(rqText(l,pre2,me.phone||''))+'</pre><div class="row" style="margin-top:6px"><button class="btn primary" data-sendreq="'+l.id+'">Send request to admin</button></div></div>';
+      '<label>When will the customer visit? (optional)</label>'+visitPicker()+'<p class="hint" style="margin:10px 0 4px">This is exactly what the admin will receive:</p><pre class="fmt" id="rq_prev">'+esc(rqText(l,pre2,me.phone||''))+'</pre><div class="row" style="margin-top:6px"><button class="btn primary" data-sendreq="'+l.id+'">Send request to admin</button></div></div>';
   }
   return h+'</div>';
 }
@@ -2460,9 +2460,7 @@ var H={
     if(!pr){say('Choose a saved project or type the project name.',true);return render()}
     if(rm.replace(/\D/g,'').length<10){say('Type your 10 digit mobile number (RM No.).',true);return render()}
     var vd=rqDate,vt=val('rq_vt');
-    if(!vd){say('Choose the date the customer will visit.',true);return render()}
-    if(!vt){say('Choose the time the customer will visit.',true);return render()}
-    act(async function(){await rpc('request_registration',{p_lead:id,p_project:pr,p_rm:rm,p_visit_date:vd,p_visit_time:vt});rqDate='';me.phone=rm.replace(/\D/g,'').slice(-10);return pr},function(p){return 'Request sent to the admin for '+p+'. Visit planned for '+fmt(localDate(vd))+' at '+tm12(vt)+'.'});
+    act(async function(){await rpc('request_registration',{p_lead:id,p_project:pr,p_rm:rm,p_visit_date:vd||null,p_visit_time:(vd&&vt)?vt:null});rqDate='';me.phone=rm.replace(/\D/g,'').slice(-10);return pr},function(p){return 'Request sent to the admin for '+p+'. Visit planned for '+fmt(localDate(vd))+' at '+tm12(vt)+'.'});
   },
   reply:function(d){var a=d.reply.split('|'),id=+a[0],st=a[1],nt=val('rrn_'+id).trim();
     if(st==='duplicate'&&!nt){var q0=regReqs.filter(function(x){return x.id===id})[0];say('Type a short message for '+(q0?uname(q0.by):'the requester')+' before marking Duplicate.',true);render();var bx=document.getElementById('rrn_'+id);if(bx){bx.focus();bx.scrollIntoView({block:'center'})}return}
