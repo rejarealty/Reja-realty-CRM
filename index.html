@@ -436,15 +436,15 @@ tbody tr.click:hover{background:color-mix(in srgb,var(--info) 6%,transparent)}
 <style id="skin3">
 /* hero skyline: lights switch on and off slowly */
 .hero::after{display:none}
-.hero .sky{position:absolute;right:-8px;bottom:-2px;height:118%;width:auto;pointer-events:none;z-index:0}
-.sky .ol{fill:none;stroke:#fff;stroke-opacity:.2;stroke-width:2;stroke-linejoin:round}
-.sky .wn{fill:#fff;opacity:.06;animation:lit 5s ease-in-out infinite}
-@keyframes lit{0%,100%{opacity:.05}45%,60%{opacity:.62}}
-.loginsky{opacity:.6;position:fixed;left:0;right:0;bottom:0;height:36vh;z-index:0;pointer-events:none;display:flex;justify-content:center;align-items:flex-end}
-.loginsky .sky{height:100%;width:auto;max-width:100%}
-.loginsky .ol{stroke:#173670;stroke-opacity:.28}.loginsky .wn{fill:#d9961a}
-@media (prefers-reduced-motion:reduce){.sky .wn{animation:none;opacity:.25}}
-@media (max-width:640px){.hero .sky{height:70%;opacity:.7}}
+.hero .sky{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;pointer-events:none;z-index:0;-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.28) 26%,#000 52%);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.28) 26%,#000 52%)}
+.sky .lw{fill:#ffd88a;opacity:0;animation:litw 7s ease-in-out infinite}
+.sky .bl{animation:blinkr 2.4s ease-in-out infinite}
+@keyframes litw{0%,100%{opacity:0}35%,65%{opacity:.9}}
+@keyframes blinkr{0%,100%{opacity:.15}50%{opacity:1}}
+.loginsky{opacity:.75;position:fixed;left:0;right:0;bottom:0;height:38vh;z-index:0;pointer-events:none;display:flex;justify-content:flex-end;align-items:flex-end}
+.loginsky .sky{width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){.sky .lw{animation:none;opacity:.5}.sky .bl{animation:none}}
+@media (max-width:640px){.hero .sky{opacity:.85;-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.2) 18%,#000 45%)}}
 /* queue move box */
 .mvbox{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mvbox select{min-width:150px;max-width:210px}
 /* help assistant */
@@ -489,6 +489,41 @@ tbody tr.click:hover{background:color-mix(in srgb,var(--info) 6%,transparent)}
 .xp-sec h4{margin:0 0 10px;font-size:16px}.xp-dates{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .xp-dl{width:100%;justify-content:center;font-size:17px;padding:14px 18px}
 </style>
+
+<style id="skin5">
+.dstrip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity}
+.dchip{flex:0 0 auto;width:58px;border:1px solid var(--line2);background:var(--card,#fff);color:inherit;border-radius:16px;padding:8px 4px;display:grid;gap:2px;justify-items:center;cursor:pointer;font:inherit;scroll-snap-align:start;transition:transform .15s,background .15s,color .15s}
+.dchip small{font-size:11px;opacity:.7}.dchip b{font-size:20px;line-height:1.1}
+.dchip:active{transform:scale(.94)}.dchip.on{background:linear-gradient(160deg,#14284f,#23478f);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(20,40,79,.3)}.dchip.on small,.dchip.on b{color:#fff;opacity:1}
+.bigtime{font-size:22px;font-weight:700;padding:8px 12px;max-width:170px}
+.vplan{margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(35,71,143,.09);font-size:14px}
+</style>
+
+<style id="skin6">
+.bnav,.mshade,.msheet{display:none}
+@media (max-width:720px){
+  body{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+  .bnav{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:18;height:64px;border-radius:24px;background:var(--card,#fff);border:1px solid var(--line2);box-shadow:0 14px 36px rgba(15,30,70,.22);align-items:stretch;justify-content:space-around;padding:0 6px}
+  .bn{flex:1;border:0;background:none;color:var(--muted,#64748b);display:grid;place-items:center;align-content:center;gap:2px;font:inherit;cursor:pointer;position:relative;border-radius:18px;min-width:0}
+  .bn small{font-size:11px;font-weight:600}.bn.on{color:var(--navy,#14284f)}
+  .bn.on::before{content:"";position:absolute;top:6px;width:34px;height:3px;border-radius:3px;background:#c9182f}
+  .bn-add{flex:0 0 66px;border:0;background:none;cursor:pointer;position:relative}
+  .bn-add span{position:absolute;left:50%;top:-22px;transform:translateX(-50%);width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:34px;line-height:1;color:#fff;background:linear-gradient(135deg,#e0213a,#98101f);box-shadow:0 12px 26px rgba(201,24,47,.5),0 0 0 6px var(--bg,#f4f6fb);transition:transform .15s}
+  .bn-add:active span{transform:translateX(-50%) scale(.92)}
+  .bd{position:absolute;top:6px;right:calc(50% - 22px);min-width:18px;height:18px;border-radius:9px;background:#c9182f;color:#fff;font-weight:700;font-size:11px;line-height:18px;font-style:normal;text-align:center;padding:0 4px}
+  .mshade{display:block;position:fixed;inset:0;z-index:20;background:rgba(10,20,45,.5)}
+  .msheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card,#fff);border-radius:26px 26px 0 0;padding:10px 16px calc(24px + env(safe-area-inset-bottom,0px));max-height:78vh;overflow:auto;animation:sheetup .22s ease-out}
+  .mgrab{width:44px;height:5px;border-radius:3px;background:var(--line2);margin:0 auto 12px}.msheet h3{margin:0 0 12px;font-size:18px}
+  .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .mi{position:relative;border:1px solid var(--line2);background:var(--card,#fff);color:inherit;border-radius:18px;padding:14px 6px 10px;display:grid;gap:6px;justify-items:center;font:inherit;cursor:pointer}
+  .mi span{font-size:13px;font-weight:600;text-align:center}.mi.on{background:linear-gradient(160deg,#14284f,#23478f);color:#fff;border-color:transparent}
+  .mi .bd{right:10px;top:6px}
+  #helpfab{bottom:calc(88px + env(safe-area-inset-bottom,0px));right:14px;width:52px;height:52px}
+  .toasts{bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+  .tabsw{display:none}
+}
+@keyframes sheetup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+</style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
@@ -506,7 +541,7 @@ var LSTAT={asking:'Asking the customer',documents:'Collecting documents',applied
 var LPILL={asking:'new',documents:'contacted',applied:'negotiating',sanctioned:'closed_won',disbursed:'closed_won',rejected:'closed_lost',not_needed:'visited'};
 
 var S=null,me=null;
-var users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],docs=[],loans=[],loanFilter='all',expFrom='',expTo='',expSet=false;
+var netTrouble=false,lastSig='',users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],docs=[],loans=[],lnotes=[],loanEdit={},rrF='all',rrPerson='',rqDate='',loanFilter='all',expFrom='',expTo='',expSet=false;
 var view='boot',authMode='login',authMsg='',authErr=false;
 var tab='',filter='all',openLead=null,addOpen=false,editUser=null,draft={},flash='',flashErr=false,confirmRemove=null,busy=false,loadErr='';
 var keep={nm:'',em:''},repPeriod='week',repAgent='all',lastLoad=0;
@@ -620,10 +655,23 @@ async function http(method,path,body,o){
   return j;
 }
 function setSession(j){S={access_token:j.access_token,refresh_token:j.refresh_token,uid:(j.user&&j.user.id)||(S&&S.uid)||null};store('rr_rt',S.refresh_token)}
-async function refresh(){
-  var rt=(S&&S.refresh_token)||load('rr_rt');if(!rt)return false;
-  try{var j=await http('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:rt},{anon:true});var keep=S&&S.uid;setSession(j);if(!S.uid)S.uid=keep;return true}
-  catch(e){S=null;store('rr_rt',null);return false}
+var refreshing=null;
+function refresh(){
+  if(refreshing)return refreshing;
+  refreshing=(async function(){
+    var rt=(S&&S.refresh_token)||load('rr_rt');if(!rt)return false;
+    for(var i=0;i<3;i++){
+      try{var j=await http('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:rt},{anon:true});var kp=S&&S.uid;setSession(j);if(!S.uid)S.uid=kp;return true}
+      catch(e){
+        if(e&&(e.status===400||e.status===401||e.status===403)){
+          var again=load('rr_rt');if(again&&again!==rt){rt=again;continue}   // another tab already got a newer token
+          S=null;store('rr_rt',null);return false}
+        await new Promise(function(r){setTimeout(r,800*(i+1))});               // network trouble: keep the token and try again
+      }
+    }
+    netTrouble=true;return false;
+  })().then(function(v){refreshing=null;return v},function(e){refreshing=null;throw e});
+  return refreshing;
 }
 function q(table,p){return http('GET','/rest/v1/'+table+'?'+(p||'select=*'))}
 function rpc(fn,args){return http('POST','/rest/v1/rpc/'+fn,args||{})}
@@ -641,7 +689,7 @@ async function fetchAll(){
   if(!noSnap){
     try{
       var n=await rpc('get_snapshot');
-      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log,n.lead_documents||[],n.loan_cases||[],n.lead_queue||[],n.projects||[],n.lead_registrations||[],n.reg_requests||[],n.prospects||[],n.reg_messages||[]];
+      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log,n.lead_documents||[],n.loan_cases||[],n.lead_queue||[],n.projects||[],n.lead_registrations||[],n.reg_requests||[],n.prospects||[],n.reg_messages||[],n.loan_notes||[]];
     }catch(e){if(e.status!==404&&!/get_snapshot|schema cache/i.test(e.message||''))throw e;noSnap=true}
   }
   var calls=[rpc('get_people'),q('leads','select=*&order=created_at.desc&limit=1000'),q('lead_agents'),q('lead_notes','select=*&order=created_at.asc&limit=5000'),
@@ -656,6 +704,7 @@ async function fetchAll(){
   calls.push(q('reg_requests','select=*&order=created_at.desc&limit=1000').catch(function(){return []}));
   calls.push(q('prospects','select=*').catch(function(){return []}));
   calls.push(q('reg_messages','select=*&order=created_at.asc&limit=3000').catch(function(){return []}));
+  calls.push(q('loan_notes','select=*&order=created_at.asc&limit=3000').catch(function(){return []}));
   return Promise.all(calls);
 }
 async function reload(){
@@ -665,16 +714,17 @@ async function reload(){
   r[2].forEach(function(x){(la[x.lead_id]=la[x.lead_id]||[]).push(x.agent_id)});
   r[3].forEach(function(x){(notes[x.lead_id]=notes[x.lead_id]||[]).push({by:x.user_id,t:fmtT(x.created_at),at:x.created_at,text:x.note})});
   r[5].forEach(function(b){(bk[b.lead_id]=bk[b.lead_id]||[]).push({id:b.id,kind:b.kind,prop:b.property_text||'Property',date:localDate(b.booking_date),agr:b.agreement_value,sale:b.sale_value,unit:b.unit_no||'',brk:(b.brokerage_pct==null?null:+b.brokerage_pct),status:b.status,from:b.rebooked_from,by:b.created_by,created:b.created_at})});
-  visits=r[8].map(function(v){return{id:v.id,lead:v.lead_id,agent:v.agent_id,date:String(v.visit_date).slice(0,10),slot:v.slot,status:v.status,prop:v.property_text||'',kind:v.kind||'visit',at:v.created_at}}).filter(function(v){return me.role==='admin'||v.agent===me.id});
+  visits=r[8].map(function(v){return{id:v.id,lead:v.lead_id,agent:v.agent_id,date:String(v.visit_date).slice(0,10),slot:v.slot,status:v.status,prop:v.property_text||'',kind:v.kind||'visit',time:v.visit_time||'',at:v.created_at}}).filter(function(v){return me.role==='admin'||v.agent===me.id});
   var todayS=iso(new Date()),bookedV=visits.filter(function(v){return v.status==='booked'}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
-  bookedV.forEach(function(v){var cur=vs[v.lead];if(!cur||(cur.date<todayS&&v.date>=todayS)||(cur.date>=todayS&&v.date>=todayS&&v.date<cur.date)||(cur.date<todayS&&v.date<todayS&&v.date>cur.date))vs[v.lead]={date:v.date,slot:v.slot.charAt(0).toUpperCase()+v.slot.slice(1),status:'booked'}});
-  regReqs=(r[18]||[]).map(function(x){return{id:x.id,lead:x.lead_id,project:x.project,key:x.key,by:x.requested_by,rm:x.rm_phone,text:x.format_text,status:x.status,note:x.reply_note||'',at:x.created_at,repliedAt:x.replied_at}});
+  bookedV.forEach(function(v){var cur=vs[v.lead];if(!cur||(cur.date<todayS&&v.date>=todayS)||(cur.date>=todayS&&v.date>=todayS&&v.date<cur.date)||(cur.date<todayS&&v.date<todayS&&v.date>cur.date))vs[v.lead]={date:v.date,slot:(v.time?tm12(v.time):v.slot.charAt(0).toUpperCase()+v.slot.slice(1)),status:'booked'}});
+  regReqs=(r[18]||[]).map(function(x){return{id:x.id,lead:x.lead_id,project:x.project,key:x.key,by:x.requested_by,rm:x.rm_phone,text:x.format_text,status:x.status,note:x.reply_note||'',at:x.created_at,repliedAt:x.replied_at,vd:x.visit_date?String(x.visit_date).slice(0,10):'',vt:x.visit_time||''}});
   var rgm={};(r[17]||[]).forEach(function(x){(rgm[x.lead_id]=rgm[x.lead_id]||[]).push({project:x.project,key:x.key,status:x.reg_status})});
   leads=r[1].map(function(l){return{id:l.id,name:l.name,phone:phoneFmt(l.phone),source:l.source,want:l.requirement||'Not given',budget:l.budget_text||'Not given',status:l.status,statusOther:l.status_other||'',mgr:l.manager_id,createdBy:l.created_by,
     agents:la[l.id]||[],ago:daysAgo(l.created_at),created:l.created_at,rawPhone:l.phone,email:l.email||'',project:l.project||'',repeatNo:l.repeat_no||1,reg:l.reg_status||'unchecked',regs:rgm[l.id]||[],notes:notes[l.id]||[],bookings:bk[l.id]||[],visit:vs[l.id]||null,upd:l.updated_at}});
   var vbl={};visits.forEach(function(v){(vbl[v.lead]=vbl[v.lead]||[]).push(v.at)});
   leads.forEach(function(l){var a={};[l.created,l.upd].concat(l.notes.map(function(n){return n.at}),l.bookings.map(function(b){return b.created}),vbl[l.id]||[]).forEach(function(t){if(t)a[iso(parseTs(t))]=1});l.act=Object.keys(a)});
   prospects=(r[19]||[]).map(function(x){return{lead:x.lead_id,by:x.added_by,note:x.note||'',at:x.created_at,rv:x.exp_revisit?String(x.exp_revisit).slice(0,10):'',bk:x.exp_booking?String(x.exp_booking).slice(0,10):''}});
+  lnotes=(r[21]||[]).map(function(x){return{id:x.id,lead:x.lead_id,by:x.user_id,note:x.note,at:x.created_at}});
   regMsgs=(r[20]||[]).map(function(x){return{id:x.id,req:x.request_id,by:x.sender,body:x.body,at:x.created_at}});
   log=r[4].map(function(a){return{ts:a.created_at,t:fmtT(a.created_at),lead:a.lead_id,user:a.user_id,action:a.action,by:a.by_user}});
   follow=r[7].map(function(f){return{id:f.id,lead:f.lead_id,agent:f.user_id,due:daysFromToday(f.due_at),note:f.note||'',done:f.done}});
@@ -687,6 +737,7 @@ async function reload(){
   requests=me.role==='admin'?r[11]:[];
   audit=me.role==='admin'?r[12]:[];
   lastLoad=Date.now();
+  try{var sg=JSON.stringify(r),hh=5381;for(var i=0;i<sg.length;i++)hh=((hh<<5)+hh+sg.charCodeAt(i))|0;lastSig=hh+':'+sg.length}catch(e){}
 }
 function showSaving(){var t=document.querySelector('.tabs');if(!t||document.getElementById('saving'))return;var d=document.createElement('div');d.className='msg';d.id='saving';d.textContent='Saving…';t.parentNode.insertBefore(d,t)}
 function typing(){var e=document.activeElement;return !!(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))}
@@ -711,7 +762,7 @@ function inboxList(){return leads.filter(function(l){return me.role==='admin'?(!
 function canEdit(l){return me.role==='admin'||(me.role==='manager'&&(l.mgr===me.id||l.agents.indexOf(me.id)>-1||l.agents.some(function(a){var u=U(a);return u&&u.mgr===me.id})))||((me.role==='agent'||me.role==='loan')&&l.agents.indexOf(me.id)>-1)}
 function tabsFor(){
   if(me.role==='admin')return [['team','Team'],['inbox','Inbox'],['regreq','Registration requests'],['leads','All leads'],['schedule','Visit schedule'],['vdone','Visits done'],['revisits','Revisits'],['booking','Booking'],['queue','Queue'],['prospects','Prospects'],['loans','Loans'],['reports','Reports'],['history','Assignment history'],['export','Download data'],['settings','Settings']];
-  if(me.role==='loan')return [['loans','Loans'],['leads','All leads'],['booking','Booking'],['settings','Settings']];
+  if(me.role==='loan')return [['loans','Loans'],['leads','My leads'],['booking','Booking'],['settings','Settings']];
   if(me.role==='manager')return [['team','My agents'],['leads','Leads'],['schedule','Visit schedule'],['vdone','Visits done'],['revisits','Revisits'],['booking','Booking'],['reports','Reports'],['settings','Settings']];
   return [['today','Today'],['leads','My leads'],['schedule','Visit schedule'],['vdone','Visits done'],['revisits','My revisits'],['booking','My bookings'],['reports','My report'],['settings','Settings']];
 }
@@ -795,7 +846,7 @@ var A={
 /* ---------- views ---------- */
 function authView(){
   var m=authMsg?'<div class="msg'+(authErr?' err':'')+'" role="status">'+esc(authMsg)+'</div>':'';
-  var h='<div class="loginsky">'+skyline()+'</div><div class="auth"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div>';
+  var h='<div class="loginsky">'+skyline('light')+'</div><div class="auth"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div>';
   if(!configured)return h+'<h1>Not connected yet</h1><p class="hint">This app needs its Supabase address and key. Ask whoever set it up to add them.</p></div>';
   if(view==='reset'){
     return h+'<h1>Set a new password</h1>'+m+'<form class="form" data-form="newpass"><label for="pw">New password</label><input type="password" id="pw" autocomplete="new-password"><label for="pw2">Type it again</label><input type="password" id="pw2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
@@ -866,6 +917,7 @@ function matchesQuery(l){
 }
 function leadListHtml(){
   var base=personLeads(filter==='all'?leads:leads.filter(function(l){return l.status===filter})).filter(specOK);
+  if(me.role==='loan')base=base.filter(function(l){return l.createdBy===me.id});
   if(regf!=='all')base=base.filter(function(l){return regMatch(l,regf)});
   if(drRange('leads'))base=base.filter(function(l){return drAny('leads',l.act)});
   var list=base.filter(matchesQuery);
@@ -896,7 +948,7 @@ function settingsBody(){
   h+='<div class="setg"><h3>Alerts and alarm</h3><p class="hint" style="margin:0 0 8px">Alerts and the visit alarm work while the CRM is open on your phone, even if the screen is minimised.</p><div class="row">'+
     (nt==='default'?'<button class="btn" data-alerts="1">Turn on phone alerts</button>':'')+'<button class="btn" data-testalarm="1">Test alarm sound</button></div>'+(nt==='denied'?'<p class="hint">Phone alerts are blocked in your browser settings for this site.</p>':'')+'</div>';
   h+='<div class="setg"><h3>Change password</h3>'+(setMsg?'<div class="msg'+(setErr?' err':'')+'" role="status">'+esc(setMsg)+'</div>':'')+'<form class="form" data-form="changepw"><label for="cp1">New password (8 or more characters)</label><input type="password" id="cp1" autocomplete="new-password"><label for="cp2">Type it again</label><input type="password" id="cp2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
-  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 32.</p></div>';
+  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 33.</p></div>';
   h+='<div class="setg"><div class="row"><button class="btn danger" data-logout="1">Sign out</button></div></div>';
   return h;
 }
@@ -920,14 +972,13 @@ function regPill(l){
 }
 function regMatch(l,f){var rs=l.regs||[];if(f==='registered')return rs.some(function(r){return r.status==='registered'});if(f==='duplicate')return rs.some(function(r){return r.status==='duplicate'});return !rs.some(function(r){return r.status!=='unchecked'})}
 function projPick(id,v){return '<select id="'+id+'_sel" aria-label="Saved projects"><option value="">Choose a saved project…</option>'+projects.slice().sort(function(a,b){return a.name.localeCompare(b.name)}).map(function(p){return '<option value="'+esc(p.name)+'"'+(keyOf(v)===p.key?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select><input type="text" id="'+id+'" autocomplete="off" placeholder="Or type a new project name" value="'+esc(v||'')+'" style="margin-top:6px">'}
-function regOk(l,proj){if(!me||me.role==='admin')return true;var k=keyOf(proj||l.project);return !!k&&(l.regs||[]).some(function(r){return r.key===k&&r.status==='registered'})}
+function regOk(l,proj){if(!me||me.role==='admin')return true;var k=keyOf(proj||l.project);return !!k&&(l.regs||[]).some(function(r){return r.key===k&&(r.status==='registered'||r.status==='duplicate')})}
 function visitLockMsg(l,proj){
   var pj=proj||l.project,k=keyOf(pj);
-  if(!k)return 'Add the project name first. Then ask the admin to register this customer for it. The site visit opens after the admin marks it Registered.';
+  if(!k)return 'Add the project name first. Then ask the admin to register this customer for it. The site visit opens after the admin answers.';
   var r=(l.regs||[]).filter(function(x){return x.key===k})[0],pend=regReqs.some(function(q){return q.lead===l.id&&q.key===k&&q.status==='pending'});
-  if(r&&r.status==='duplicate')return 'The admin marked '+pj+' as Duplicate for this customer, so a site visit cannot be booked for it.';
-  if(pend)return 'Registration for '+pj+' is waiting for the admin. The site visit opens after the admin marks it Registered.';
-  return 'Registration for '+pj+' is not done yet. Send a registration request to the admin first (see Lead registration). The site visit opens after the admin marks it Registered.';
+  if(pend)return 'Registration for '+pj+' is waiting for the admin. The site visit opens after the admin answers.';
+  return 'Registration for '+pj+' is not done yet. Send a registration request to the admin first (see Lead registration). The site visit opens after the admin answers.';
 }
 function lockPopup(l,proj){
   var old=document.querySelector('.mdl');if(old)old.remove();
@@ -936,6 +987,15 @@ function lockPopup(l,proj){
   document.body.appendChild(o);var b=o.querySelector('button');if(b)b.focus();
 }
 function rqPrev(){var b=document.getElementById('rq_prev');if(!b||!openLead)return;var l=LD(openLead);if(l)b.textContent=rqText(l,val('rq_p').trim(),val('rq_rm').replace(/\D/g,'').slice(-10))}
+function pvReq(l){var td=iso(new Date());return regReqs.filter(function(q){return q.lead===l.id&&q.status==='registered'&&q.vd&&q.vd>=td}).sort(function(a,b){return a.vd<b.vd?-1:1})[0]||null}
+function pvDate(l){var q=pvReq(l);return q?q.vd:''}
+function pvTime(l){var q=pvReq(l);return q&&q.vt?q.vt:'11:00'}
+function pvSlot(l){var q=pvReq(l);if(!q||!q.vt)return 'morning';var h=+q.vt.slice(0,2);return h<12?'morning':(h<17?'afternoon':'evening')}
+function visitPicker(){
+  var h='<div class="dstrip" id="rq_dates" role="group" aria-label="Visit date">';
+  for(var i=0;i<14;i++){var d=day(i),k=iso(d);h+='<button type="button" class="dchip'+(rqDate===k?' on':'')+'" data-rqdate="'+k+'"><small>'+d.toLocaleDateString('en-IN',{weekday:'short'})+'</small><b>'+d.getDate()+'</b><small>'+d.toLocaleDateString('en-IN',{month:'short'})+'</small></button>'}
+  return h+'</div><div class="row" style="margin-top:10px;align-items:center"><label for="rq_vt" class="hint" style="margin:0">Time</label><input type="time" id="rq_vt" class="bigtime" value="11:00"></div>';
+}
 function rqText(l,proj,rm){
   return 'Client NAME : '+l.name+'        contact No: '+String(l.rawPhone||'').replace(/\D/g,'').slice(-10)+'\nRequirement - '+(l.want&&l.want!=='Not given'?l.want:'none')+'\nBudget: '+(l.budget&&l.budget!=='Not given'?l.budget:'none')+'\nProject: '+(proj||'')+'\nFirm Name: Bhagyamma (REJA Realty)\nRM No.:'+(rm||'');
 }
@@ -955,7 +1015,7 @@ function regSection(l){
   if(admin){rs.forEach(function(r){h+='<div class="regrow"><b>'+esc(r.project)+'</b><select data-regsel="'+esc(r.project)+'" aria-label="Registration for '+esc(r.project)+'">'+opt(r.status)+'</select><button class="btn small danger" data-regdel="'+esc(r.project)+'">Remove</button></div>'})}
   else{
     var seen={};
-    mine.forEach(function(q){seen[q.key]=1;h+='<div class="regrow rrwrap"><b>'+esc(q.project)+'</b>'+reqStatusChip(q)+rrChat(q)+'</div>'});
+    mine.forEach(function(q){seen[q.key]=1;h+='<div class="regrow rrwrap"><b>'+esc(q.project)+'</b>'+reqStatusChip(q)+(q.vd?'<div class="vplan"><span aria-hidden="true">&#128197;</span> Visit planned for <b>'+esc(fmt(localDate(q.vd)))+(q.vt?' at '+esc(tm12(q.vt)):'')+'</b></div>':'')+rrChat(q)+'</div>'});
     rs.forEach(function(r){if(seen[r.key])return;h+='<div class="regrow"><b>'+esc(r.project)+'</b>'+regPill({id:l.id,regs:[r]}).replace('<div class="rtags">','<span>').replace('</div>','</span>')+'</div>'});
   }
   if(admin){
@@ -964,7 +1024,7 @@ function regSection(l){
   }else if(canEdit(l)){
     var pre2=(l.project&&!mine.some(function(q){return q.key===keyOf(l.project)&&q.status!=='unchecked'}))?l.project:'';
     h+='<div class="form" style="margin-top:10px"><label for="rq_p_sel">Request registration for a project</label>'+projPick('rq_p',pre2)+'<label for="rq_rm">Your mobile number (RM No.)</label><input type="text" id="rq_rm" inputmode="numeric" placeholder="10 digits" value="'+esc(me.phone||'')+'">'+
-      '<p class="hint" style="margin:10px 0 4px">This is exactly what the admin will receive:</p><pre class="fmt" id="rq_prev">'+esc(rqText(l,pre2,me.phone||''))+'</pre><div class="row" style="margin-top:6px"><button class="btn primary" data-sendreq="'+l.id+'">Send request to admin</button></div></div>';
+      '<label>When will the customer visit? *</label>'+visitPicker()+'<p class="hint" style="margin:10px 0 4px">This is exactly what the admin will receive:</p><pre class="fmt" id="rq_prev">'+esc(rqText(l,pre2,me.phone||''))+'</pre><div class="row" style="margin-top:6px"><button class="btn primary" data-sendreq="'+l.id+'">Send request to admin</button></div></div>';
   }
   return h+'</div>';
 }
@@ -980,7 +1040,7 @@ function rrChat(q){
 function rrCard(q,inLead){
   var l=LD(q.lead);
   return '<div class="rrcard"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>'+esc(l?l.name:'Lead')+'</b> · '+esc(q.project)+'<span class="sub" style="display:block">Asked by '+esc(uname(q.by))+' · '+fmtT(q.at)+'</span></div>'+(q.status==='pending'?'':reqStatusChip(q))+'</div>'+
-    '<pre class="fmt">'+esc(q.text)+'</pre>'+
+    (q.vd?'<div class="vplan"><span aria-hidden="true">&#128197;</span> Customer will visit <b>'+esc(fmt(localDate(q.vd)))+(q.vt?' at '+esc(tm12(q.vt)):'')+'</b></div>':'')+'<pre class="fmt">'+esc(q.text)+'</pre>'+
     (q.status==='pending'?'<label for="rrn_'+q.id+'" class="hint" style="display:block;margin:0 0 4px">Message with your answer for '+esc(uname(q.by))+' <span style="opacity:.8">(needed if you tap Duplicate)</span></label><input type="text" id="rrn_'+q.id+'" placeholder="For example: already registered with another partner" maxlength="300" style="margin-bottom:8px"><div class="row"><button class="btn" data-copyfmt="'+q.id+'">Copy format</button><button class="btn good" data-reply="'+q.id+'|registered">Registered</button><button class="btn danger" data-reply="'+q.id+'|duplicate">Duplicate</button>'+(inLead?'':'<button class="btn small" data-open="'+q.lead+'">Open lead</button>')+'</div>':
       '<div class="row"><button class="btn small" data-copyfmt="'+q.id+'">Copy format</button>'+(inLead?'':'<button class="btn small" data-open="'+q.lead+'">Open lead</button>')+'</div>')+rrChat(q)+'</div>';
 }
@@ -1018,14 +1078,20 @@ function prospectBody(){
 }
 function pendingRegs(){return regReqs.filter(function(q){return q.status==='pending'})}
 function regReqBody(){
-  var qs=query.trim().toLowerCase(),dq=digitsOnly(query);
-  var ok=function(x){if(!qs)return true;var l=LD(x.lead);return (l&&matchesQuery(l))||String(x.project).toLowerCase().indexOf(qs)>-1||uname(x.by).toLowerCase().indexOf(qs)>-1};
-  var pend=pendingRegs().filter(ok).slice().sort(function(a,b){return a.at<b.at?-1:1}),done=regReqs.filter(function(x){return x.status!=='pending'&&ok(x)}).slice(0,30);
-  var h='<div class="panel"><h3>Waiting for your answer'+(pend.length?' ('+pend.length+')':'')+'</h3>';
-  if(!pend.length)h+='<div class="empty">No registration requests are waiting.</div>';else pend.forEach(function(q){h+=rrCard(q,false)});
-  h+='</div><div style="height:16px"></div><div class="panel"><h3>Answered</h3>';
-  if(!done.length)h+='<div class="empty">Nothing answered yet.</div>';else done.forEach(function(q){h+=rrCard(q,false)});
-  return h+'</div>';
+  var qs=query.trim().toLowerCase();
+  var ok=function(x){if(rrPerson){var l0=LD(x.lead);if(!(x.by===rrPerson||(l0&&(l0.mgr===rrPerson||l0.agents.indexOf(rrPerson)>-1))))return false}
+    if(!qs)return true;var l=LD(x.lead);return (l&&matchesQuery(l))||String(x.project).toLowerCase().indexOf(qs)>-1||uname(x.by).toLowerCase().indexOf(qs)>-1};
+  var all=regReqs.filter(ok),pend=all.filter(function(x){return x.status==='pending'}).sort(function(a,b){return a.at<b.at?-1:1}),
+    reg=all.filter(function(x){return x.status==='registered'}),dup=all.filter(function(x){return x.status==='duplicate'});
+  var chips=[['all','All',all.length],['pending','Waiting',pend.length],['registered','Registered',reg.length],['duplicate','Duplicate',dup.length]];
+  var pb=personSelect('rrprs',rrPerson);
+  var h='<div class="filters" style="align-items:center">'+(pb||'')+'<div class="row">'+chips.map(function(c){return '<button class="btn small'+(rrF===c[0]?' primary':'')+'" data-rrf="'+c[0]+'">'+c[1]+' ('+c[2]+')</button>'}).join('')+'</div></div>';
+  var card=function(arr,empty,title){var o='<div class="panel"><h3>'+title+(arr.length?' ('+arr.length+')':'')+'</h3>';if(!arr.length)o+='<div class="empty">'+empty+'</div>';else arr.slice(0,80).forEach(function(q){o+=rrCard(q,false)});return o+'</div><div style="height:16px"></div>'};
+  if(rrF==='all'||rrF==='pending')h+=card(pend,'No registration requests are waiting.','Waiting for your answer');
+  if(rrF==='all')h+=card(all.filter(function(x){return x.status!=='pending'}),'Nothing answered yet.','Answered');
+  if(rrF==='registered')h+=card(reg,'No registered requests for this selection.','Registered');
+  if(rrF==='duplicate')h+=card(dup,'No duplicate requests for this selection.','Duplicate');
+  return h;
 }
 var REGW={unchecked:'Not checked yet',registered:'Registered',duplicate:'Duplicate'};
 function heldRows(l){return queueRows.filter(function(r){return r.lead_id===l.id&&r.held})}
@@ -1327,17 +1393,32 @@ function loansBody(){
     h+='</tbody></table></div>'}
   return h+'</div>';
 }
+function tm12(t){if(!/^\d\d:\d\d$/.test(t||''))return '';var h=+t.slice(0,2),m=t.slice(3);return (h%12||12)+':'+m+' '+(h<12?'AM':'PM')}
+function loanSaved(c){return !!c&&(c.needs!==''||!!c.bank||(c.amount!=null&&c.amount!==''))}
+function loanNotesBox(l){
+  var c=LN(l.id),ns=lnotes.filter(function(n){return n.lead===l.id}).sort(function(a,b){return a.at<b.at?-1:a.at>b.at?1:a.id-b.id});
+  var h='<div class="panel" style="margin-top:14px"><h3>Loan follow-up notes <span class="cnt">'+(ns.length+(c&&c.note?1:0))+'</span></h3><div style="padding:14px">';
+  if(c&&c.note)h+='<div class="note">'+esc(c.note)+'<small>Earlier note</small></div>';
+  if(!ns.length&&!(c&&c.note))h+='<p class="hint" style="margin:0 0 10px">No notes yet. Write what the customer or the bank said. Each call back is added below the last one, so you can see the whole history.</p>';
+  ns.forEach(function(n){h+='<div class="note">'+esc(n.note)+'<small>'+esc(uname(n.by))+' · '+esc(fmtT(n.at))+'</small></div>'});
+  h+='<label for="ln_new" class="hint" style="display:block;margin:12px 0 4px">Add a note</label><textarea id="ln_new" rows="2" maxlength="1000" placeholder="For example: customer will send salary slips on Monday"></textarea><div class="row" style="margin-top:8px"><button class="btn primary" data-addlnote="'+l.id+'">Save note</button></div></div></div>';
+  return h;
+}
 function loanForm(l){
-  var c=LN(l.id)||{needs:'',bank:'',amount:'',status:'asking',note:''};
-  var lk=me.role==='loan'&&!!LN(l.id),fl={needs:lk&&c.needs!=='',bank:lk&&c.bank!=='',amt:lk&&c.amount!=null&&c.amount!==''},dis=function(x){return x?' disabled':''};
-  return '<div class="panel" style="margin-top:14px"><h3>Loan details</h3><div class="form" style="padding:14px">'+
-    ((fl.needs||fl.bank||fl.amt)?'<p class="hint" style="margin:0 0 10px"><b>Saved details are locked.</b> The customer need, bank and loan amount cannot be changed now. You can still change the status and the note. If something was entered wrongly, ask the admin to correct it.</p>':'')+
-    '<label for="ln_needs">Does the customer need a loan?</label><select id="ln_needs"'+dis(fl.needs)+'><option value=""'+(c.needs===''?' selected':'')+'>Not asked yet</option><option value="yes"'+(c.needs==='yes'?' selected':'')+'>Yes</option><option value="no"'+(c.needs==='no'?' selected':'')+'>No</option></select>'+
-    '<label for="ln_bank">Bank</label><input type="text" id="ln_bank" value="'+esc(c.bank)+'" placeholder="For example HDFC"'+dis(fl.bank)+'>'+
-    '<label for="ln_amt">Loan amount ₹</label><input type="text" id="ln_amt" inputmode="numeric" value="'+(c.amount!=null&&c.amount!==''?c.amount:'')+'"'+dis(fl.amt)+'>'+
+  var c=LN(l.id)||{needs:'',bank:'',amount:'',status:'asking',note:''},saved=loanSaved(LN(l.id)),edit=!saved||!!loanEdit[l.id];
+  var NEEDS={yes:'Yes',no:'No','':'Not asked yet'},h='<div class="panel" style="margin-top:14px"><h3>Loan details'+(saved&&!edit?' <span class="rtag reg">Saved</span>':'')+'</h3><div style="padding:14px">';
+  if(!edit){
+    h+='<div class="xp-grid"><div class="xp-c"><span>Loan needed</span><b style="font-size:20px">'+esc(NEEDS[c.needs]||'')+'</b></div><div class="xp-c"><span>Bank</span><b style="font-size:20px">'+(c.bank?esc(c.bank):'Not given')+'</b></div><div class="xp-c"><span>Loan amount</span><b style="font-size:20px">'+(c.amount!=null&&c.amount!==''?esc(inr(c.amount)):'Not given')+'</b></div><div class="xp-c"><span>Loan status</span><b style="font-size:17px">'+esc(LSTAT[c.status]||c.status)+'</b></div></div>'+
+      '<p class="hint" style="margin:0 0 10px">Last updated by '+esc(c.by?uname(c.by):'')+(c.at?' · '+esc(fmtT(c.at)):'')+'</p><div class="row"><button class="btn primary" data-loanedit="'+l.id+'">Edit details</button></div>';
+  }else{
+    h+='<div class="form" style="padding:0">'+(saved?'<p class="hint" style="margin:0 0 10px"><b>Editing.</b> Change what you need and tap Save. Every change is recorded with your name.</p>':'')+
+    '<label for="ln_needs">Does the customer need a loan?</label><select id="ln_needs"><option value=""'+(c.needs===''?' selected':'')+'>Not asked yet</option><option value="yes"'+(c.needs==='yes'?' selected':'')+'>Yes</option><option value="no"'+(c.needs==='no'?' selected':'')+'>No</option></select>'+
+    '<label for="ln_bank">Bank</label><input type="text" id="ln_bank" value="'+esc(c.bank)+'" placeholder="For example Canara Bank">'+
+    '<label for="ln_amt">Loan amount ₹</label><input type="text" id="ln_amt" inputmode="numeric" value="'+(c.amount!=null&&c.amount!==''?c.amount:'')+'">'+
     '<label for="ln_st">Loan status</label><select id="ln_st">'+Object.keys(LSTAT).map(function(k){return '<option value="'+k+'"'+(c.status===k?' selected':'')+'>'+LSTAT[k]+'</option>'}).join('')+'</select>'+
-    '<label for="ln_note">Note</label><textarea id="ln_note" rows="3" placeholder="What did the customer or bank say?">'+esc(c.note)+'</textarea>'+
-    '<div class="row" style="margin-top:12px"><button class="btn primary" data-saveloan="'+l.id+'">Save loan details</button></div></div></div>';
+    '<div class="row" style="margin-top:12px"><button class="btn primary" data-saveloan="'+l.id+'">Save loan details</button>'+(saved?'<button class="btn" data-loancancel="'+l.id+'">Cancel</button>':'')+'</div></div>';
+  }
+  return h+'</div></div>'+loanNotesBox(l);
 }
 function loanDrawer(l){
   var b=lastB(l);
@@ -1369,9 +1450,9 @@ function alertBtn(){
 }
 function soundOn(){var c=audioCtx();return !!c&&c.state==='running'}
 function soundBanner(){
-  if(soundOn()||document.getElementById('soundbar'))return;
+  if(soundOn()||document.getElementById('soundbar')||load('rr_snd')==='1')return;
   var el=document.createElement('div');el.className='toast alarm';el.id='soundbar';
-  el.innerHTML='<b>Switch on alarm sound</b><span>Your phone blocks sound until you tap once. Tap the button so alarms can ring.</span><div class="row"><button class="btn primary small" data-soundon="1">Switch on sound</button></div>';
+  el.innerHTML='<b>Switch on alarm sound</b><span>Your phone blocks sound until you tap once. Tap the button so alarms can ring.</span><div class="row"><button class="btn primary small" data-soundon="1">Switch on sound</button><button class="btn small" data-soundon="1">Not now</button></div>';
   toastBox().appendChild(el);
 }
 function sysNotify(title,body,tag){
@@ -1399,7 +1480,7 @@ async function pollAlerts(){
       fresh.forEach(function(n){seenAlerts[n.id]=1});
       fresh.slice(-5).forEach(showToast);audioCtx();beep();try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}updateTitle();
       var f=fresh[fresh.length-1];sysNotify(f.title,f.body,'reja-'+f.id);
-      if(!busy&&!addOpen&&!editUser&&!openLead){try{await reload();loadErr='';render()}catch(e){}}
+      softRefresh(true);
     }
   }catch(e){
     if(!alertWarned&&/could not find|does not exist|404|PGRST202/i.test(String(e&&e.message||e))){alertWarned=true;infoToast('Alerts are not switched on in the database yet. Ask the admin to run the latest database update.')}
@@ -1418,6 +1499,8 @@ function showAlarm(key,title,body,leadId){
   toastBox().appendChild(el);startRing(key);updateTitle();sysNotify('⏰ '+title,body,'visit-'+key);
 }
 function closeAlarm(key){stopRing(key);var el=document.querySelector('.toast[data-akey="'+key+'"]');if(el)el.remove();updateTitle()}
+function vHM(v){if(v.time&&/^\d\d:\d\d$/.test(v.time))return [+v.time.slice(0,2),+v.time.slice(3)];return [SLOT[v.slot].h,0]}
+function vLabel(v){return v.time?tm12(v.time):SLOT[v.slot].t}
 function checkVisits(){
   if(!me||view!=='app')return;
   var now=new Date(),t=now.getTime(),today=iso(now);
@@ -1425,15 +1508,29 @@ function checkVisits(){
     if(v.status!=='booked'||String(v.date).slice(0,10)!==today)return;
     var l=LD(v.lead);if(!l)return;
     if(!(v.agent===me.id||(me.role!=='admin'&&canEdit(l))))return;
-    var p=today.split('-'),start=new Date(+p[0],+p[1]-1,+p[2],SLOT[v.slot].h,0).getTime(),mins=Math.round((start-t)/60000);
+    var p=today.split('-'),tp=vHM(v),start=new Date(+p[0],+p[1]-1,+p[2],tp[0],tp[1]).getTime(),mins=Math.round((start-t)/60000);
     var who=l.name+' · '+l.phone+(v.prop?' · '+v.prop:''),key='v'+v.id;
-    if(snooze[key]){if(t>=snooze[key]){delete snooze[key];showAlarm(key+'s','Site visit reminder',who+' · '+SLOT[v.slot].t.toLowerCase(),l.id)}return}
+    if(snooze[key]){if(t>=snooze[key]){delete snooze[key];showAlarm(key+'s','Site visit reminder',who+' · '+vLabel(v),l.id)}return}
     if(mins<=60&&mins>-45&&!wasFired(key+'h')){markFired(key+'h');markFired(key+'m');showAlarm(key+'h',mins>1?'Site visit in '+mins+' minutes':'Site visit time now',who,l.id)}
-    else if(mins>60&&now.getHours()>=8&&!wasFired(key+'m')){markFired(key+'m');showAlarm(key+'m','Site visit today ('+SLOT[v.slot].t.toLowerCase()+')',who,l.id)}
+    else if(mins>60&&now.getHours()>=8&&!wasFired(key+'m')){markFired(key+'m');showAlarm(key+'m','Site visit today at '+vLabel(v),who,l.id)}
   });
 }
-function startAlerts(){stopAlerts();seenAlerts={};pollAlerts();checkVisits();setTimeout(soundBanner,1500);alertTimer=setInterval(pollAlerts,8000);visitTimer=setInterval(checkVisits,20000)}
-function stopAlerts(){if(alertTimer)clearInterval(alertTimer);if(visitTimer)clearInterval(visitTimer);alertTimer=visitTimer=null;Object.keys(ringers).forEach(stopRing);snooze={};var t=document.getElementById('toasts');if(t)t.remove();document.title='Reja Realty CRM'}
+function userTyping(){
+  var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&document.getElementById('app')&&document.getElementById('app').contains(a))return true;
+  var t=[].slice.call(document.querySelectorAll('#app textarea, #app input[type=text], #app input[type=number], #app input[type=tel]')).some(function(x){return x.value&&x.value.trim()&&x.id!=='srch'&&x.id!=='help_in'});
+  return t||!!document.querySelector('.mdl');
+}
+var softBusy=false;
+async function softRefresh(force){
+  if(softBusy||!me||view!=='app'||busy||document.hidden||addOpen||editUser)return;
+  if(!force&&userTyping())return;
+  softBusy=true;
+  try{var before=lastSig;await reload();loadErr='';if(lastSig!==before&&!userTyping()&&!busy)render()}catch(e){}
+  softBusy=false;
+}
+function startAlerts(){stopAlerts();seenAlerts={};pollAlerts();checkVisits();setTimeout(soundBanner,1500);alertTimer=setInterval(pollAlerts,8000);visitTimer=setInterval(checkVisits,20000);if(softTimer)clearInterval(softTimer);softTimer=setInterval(softRefresh,20000)}
+var softTimer=null;
+function stopAlerts(){if(softTimer){clearInterval(softTimer);softTimer=null}if(alertTimer)clearInterval(alertTimer);if(visitTimer)clearInterval(visitTimer);alertTimer=visitTimer=null;Object.keys(ringers).forEach(stopRing);snooze={};var t=document.getElementById('toasts');if(t)t.remove();document.title='Reja Realty CRM'}
 /* ---------- visits ---------- */
 var SLOT={morning:{t:'Morning',h:10},afternoon:{t:'Afternoon',h:14},evening:{t:'Evening',h:17}};
 function pad2(n){return (n<10?'0':'')+n}
@@ -1442,7 +1539,7 @@ function icsEsc(t){return String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\;')
 function icsDur(min){return min%1440===0?'-P'+(min/1440)+'D':(min%60===0?'-PT'+(min/60)+'H':'-PT'+min+'M')}
 function visitIcs(v,hhmm,when){
   var l=LD(v.lead);if(!l)return;
-  var p=v.date.split('-'),hm=String(hhmm||'').split(':'),h=isNaN(+hm[0])||hm[0]===''?SLOT[v.slot].h:+hm[0],mi=+hm[1]||0;
+  var p=v.date.split('-'),hm=String(hhmm||'').split(':'),h=isNaN(+hm[0])||hm[0]===''?vHM(v)[0]:+hm[0],mi=(hm[0]===''||isNaN(+hm[0]))?vHM(v)[1]:(+hm[1]||0);
   var start=new Date(+p[0],+p[1]-1,+p[2],h,mi),end=new Date(+p[0],+p[1]-1,+p[2],h+1,mi),morning=new Date(+p[0],+p[1]-1,+p[2],8,0);
   var loc=function(d){return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'T'+pad2(d.getHours())+pad2(d.getMinutes())+'00'};
   var word=v.kind==='revisit'?'Revisit':'Site visit',tm=pad2(h)+':'+pad2(mi);
@@ -1463,7 +1560,7 @@ function remindPop(v){
   var last='am';try{last=localStorage.getItem('rr_rm_when')||'am'}catch(e){}
   var o=document.createElement('div');o.className='mdl';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
   o.innerHTML='<div class="mdlbox"><h3>Remind me about this '+(v.kind==='revisit'?'revisit':'visit')+'</h3><p><b>'+esc(l.name)+'</b><br>'+esc(fmt(localDate(v.date)))+(v.prop?' · '+esc(v.prop):'')+'</p>'+
-    '<div class="form" style="padding:0"><label for="rm_time">Visit time</label><input type="time" id="rm_time" value="'+pad2(SLOT[v.slot].h)+':00">'+
+    '<div class="form" style="padding:0"><label for="rm_time">Visit time</label><input type="time" id="rm_time" value="'+pad2(vHM(v)[0])+':'+pad2(vHM(v)[1])+'">'+
     '<label for="rm_when">Remind me</label><select id="rm_when">'+RMOPT.map(function(x){return '<option value="'+x[0]+'"'+(last===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></div>'+
     '<p class="hint" style="margin:10px 0 14px">A second reminder, 1 hour before the visit, is added automatically. Tap Set reminder and open the file: your calendar fills in the date, the time and both reminders.</p>'+
     '<div class="row"><button class="btn primary" data-rmset="'+v.id+'">Set reminder</button><button class="btn" data-mdl="x">Close</button></div></div>';
@@ -1485,7 +1582,7 @@ function visitRows(list,desc){
       if(v.date>=t)act='<button class="btn small" data-ics="'+v.id+'">Remind me</button> ';
       if(canEdit(l))act+='<button class="btn primary small" data-vstat="'+v.id+'|done">Visited</button> <button class="btn small" data-vstat="'+v.id+'|missed">Missed</button> <button class="btn small" data-vstat="'+v.id+'|cancelled">Cancel</button>';
     }
-    h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+fmt(localDate(v.date))+'<span class="sub">'+SLOT[v.slot].t+'</span></td><td>'+esc(v.prop||l.project||'')+'</td><td>'+esc(uname(v.agent))+'</td><td>'+vPill(st)+'</td><td>'+act+'</td></tr>';
+    h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+fmt(localDate(v.date))+'<span class="sub">'+vLabel(v)+'</span></td><td>'+esc(v.prop||l.project||'')+'</td><td>'+esc(uname(v.agent))+'</td><td>'+vPill(st)+'</td><td>'+act+'</td></tr>';
   });
   return h+'</tbody></table></div>';
 }
@@ -1603,7 +1700,7 @@ function leadSheets(list){
     var bb=lastB(l),c=LN(l.id),v=l.visit,nts=l.notes.slice().sort(function(a,b){return String(a.at)<String(b.at)?-1:1});
     L.push([i+1,ddmmyyyy(l.created),timeStr(l.created),uname(l.createdBy),l.mgr?uname(l.mgr):'',l.agents.map(uname).join(', '),l.name,l.email,String(l.rawPhone||l.phone||''),l.project,SOURCE[l.source],l.want==='Not given'?'':l.want,l.budget==='Not given'?'':l.budget,stText(l),
       nts.map(function(n){return ddmmyyyy(n.at)+' '+timeStr(n.at)+' ('+uname(n.by)+'): '+n.text}).join('\n'),nts.length?nts[nts.length-1].text:'',
-      v?fmtD(v.date):'',v?v.slot:'',bb?(bb.kind==='rebooking'?'Rebooking':'Booking'):'',bb?bb.prop:'',bb?fmtD(iso(bb.date)):'',bb?numOrBlank(bb.agr):'',bb?numOrBlank(bb.sale):'',docsOf(l.id,'booking').length||'',
+      v?fmtD(v.date):'',v?(v.time?tm12(v.time):v.slot):'',bb?(bb.kind==='rebooking'?'Rebooking':'Booking'):'',bb?bb.prop:'',bb?fmtD(iso(bb.date)):'',bb?numOrBlank(bb.agr):'',bb?numOrBlank(bb.sale):'',docsOf(l.id,'booking').length||'',
       c&&c.needs?(c.needs==='yes'?'Yes':'No'):'',c?c.bank:'',c?numOrBlank(c.amount):'',c?LSTAT[c.status]:'',c?c.note:'',docsOf(l.id,'loan').length||'']);
   });
   var mx=0;list.forEach(function(l){mx=Math.max(mx,l.notes.length)});mx=Math.min(mx,60);
@@ -1615,7 +1712,7 @@ function leadSheets(list){
   var B=[['Customer','Phone','Type','Property','Unit no.','Booking date','Agreement value','Sale value','Brokerage %','Status','Agents','Saved by','Saved on']];
   list.forEach(function(l){l.bookings.forEach(function(b){B.push([l.name,String(l.rawPhone||l.phone||''),b.kind==='rebooking'?'Rebooking':'Booking',b.prop,b.unit||'',fmtD(iso(b.date)),numOrBlank(b.agr),numOrBlank(b.sale),b.brk==null?'':b.brk,b.status==='active'?'Active':'Cancelled',l.agents.map(uname).join(', '),uname(b.by),b.created?ddmmyyyy(b.created):''])})});
   var V=[['Customer','Phone','Project','Visit date','Slot','Agent','Status']];
-  visits.forEach(function(v){var l=LD(v.lead);if(!l||!ids[l.id])return;V.push([l.name,String(l.rawPhone||l.phone||''),v.prop,fmtD(v.date),v.slot.charAt(0).toUpperCase()+v.slot.slice(1),uname(v.agent),{booked:'Booked',done:'Visited',missed:'Missed',cancelled:'Cancelled'}[v.status]])});
+  visits.forEach(function(v){var l=LD(v.lead);if(!l||!ids[l.id])return;V.push([l.name,String(l.rawPhone||l.phone||''),v.prop,fmtD(v.date),(v.time?tm12(v.time):v.slot.charAt(0).toUpperCase()+v.slot.slice(1)),uname(v.agent),{booked:'Booked',done:'Visited',missed:'Missed',cancelled:'Cancelled'}[v.status]])});
   var O=[['Customer','Phone','Project','Agreement value','Sale value','Loan needed','Bank','Loan amount','Loan status','Note','Updated by','Updated on','Loan documents']];
   list.forEach(function(l){var c=LN(l.id),b=lastB(l);if(!b)return;O.push([l.name,String(l.rawPhone||l.phone||''),b.prop,numOrBlank(b.agr),numOrBlank(b.sale),c&&c.needs?(c.needs==='yes'?'Yes':'No'):'Not asked yet',c?c.bank:'',c?numOrBlank(c.amount):'',c?LSTAT[c.status]:'Not asked yet',c?c.note:'',c?uname(c.by):'',c?ddmmyyyy(c.at):'',docsOf(l.id,'loan').length||''])});
   return [
@@ -1687,7 +1784,7 @@ function body(){
   if(tab==='inbox'){h+='<div class="panel"><h3>'+(me.role==='admin'?'Inbox: every new lead arrives here first':'Inbox: leads the admin gave you')+'</h3>'+inboxTable(inboxList())+'</div>'}
   else if(tab==='leads'){h+=queueBanner()+searchBar()+personBar()+filterBar()+personSummary()+'<div class="panel" id="leadlist">'+leadListHtml()+'</div>'}
   else if(tab==='settings'){h+=settingsBody()}
-  else if(tab==='regreq'){h+=searchBar('Search customer or project')+regReqBody()}
+  else if(tab==='regreq'){h+=searchBar('Search customer, project or person')+regReqBody()}
   else if(tab==='today'){
     var mine=follow.filter(function(f){return f.agent===me.id&&!f.done&&f.due<=0}).sort(function(a,b){return a.due-b.due});
     var vis=leads.filter(function(l){return l.visit&&l.agents.indexOf(me.id)>-1});
@@ -1699,7 +1796,7 @@ function body(){
     h+='</div><div style="height:16px"></div><div class="panel"><h3>Site visits booked</h3>';
     if(!vis.length)h+='<div class="empty">No visits booked. Open a lead to book one.</div>';
     else{h+='<div class="scroll"><table><thead><tr><th>Lead</th><th>When</th><th>Looking for</th></tr></thead><tbody>';
-      vis.forEach(function(l){h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+fmt(localDate(l.visit.date))+', '+l.visit.slot+'</td><td>'+esc(l.want)+'</td></tr>'});
+      vis.forEach(function(l){h+='<tr class="click" data-open="'+l.id+'"><td>'+nm(l.name)+'<span class="sub">'+esc(l.phone)+'</span>'+contactBtns(l)+'</td><td>'+fmt(localDate(l.visit.date))+', '+esc(l.visit.slot)+'</td><td>'+esc(l.want)+'</td></tr>'});
       h+='</tbody></table></div>'}
     h+='</div>';
   }
@@ -1726,7 +1823,7 @@ function stats(){
   var bk=0,sale=0;leads.forEach(function(l){activeB(l).forEach(function(b){if(drIn('',iso(b.date))){bk++;sale+=b.sale||0}})});
   var T=function(t){return 'data-tab="'+t+'"'},s;
   if(me.role==='admin')s=[[inboxList().length,'Waiting in your inbox',T('inbox')],[L.length,'Leads',T('leads')],[nV,'Visits done',T('vdone')],[nR,'Revisits done',T('revisits')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')],[queueCount(true),'In queue',T('queue')]];
-  else if(me.role==='loan')s=[[L.length,'Leads',T('leads')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')]];
+  else if(me.role==='loan')s=[[leads.filter(function(l){return l.createdBy===me.id&&(!g||drAny('',l.act))}).length,'Leads I added',T('leads')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')]];
   else if(me.role==='manager')s=[[L.length,'My and team leads',T('leads')],[nV,'Visits done',T('vdone')],[nR,'Revisits done',T('revisits')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')]];
   else s=[[follow.filter(function(f){return f.agent===me.id&&!f.done&&f.due<=0}).length,'Follow-ups due',T('today')],[L.length,'My leads',T('leads')],[nV,'Visits done',T('vdone')],[nR,'Revisits done',T('revisits')],[bk,'Bookings',T('booking')],[inr(sale),'Sale value',T('booking')]];
   return '<div class="stats">'+s.map(function(x){return tile(x[0],x[1],x[2])}).join('')+'</div>';
@@ -1780,7 +1877,7 @@ function drawer(){
   var vl=visits.filter(function(v){return v.lead===l.id});
   h+='<div class="sec" id="s_visits"><h4>Site visits <span class="cnt">'+vl.length+'</span></h4>';
   if(!vl.length)h+='<p class="hint">No site visit yet.</p>';
-  vl.forEach(function(v){h+='<div class="note">'+(v.kind==='revisit'?'<b>Revisit</b> · ':'')+fmt(localDate(v.date))+', '+esc(v.slot)+(v.prop?' · '+esc(v.prop):'')+' <span class="pill" data-s="'+(v.status==='booked'?'visit_booked':(v.status==='done'||v.status==='visited'?'closed_won':'closed_lost'))+'">'+esc(v.status)+'</span><small>'+esc(uname(v.agent))+'</small></div>'});
+  vl.forEach(function(v){h+='<div class="note">'+(v.kind==='revisit'?'<b>Revisit</b> · ':'')+fmt(localDate(v.date))+', '+esc(vLabel(v))+(v.prop?' · '+esc(v.prop):'')+' <span class="pill" data-s="'+(v.status==='booked'?'visit_booked':(v.status==='done'||v.status==='visited'?'closed_won':'closed_lost'))+'">'+esc(v.status)+'</span><small>'+esc(uname(v.agent))+'</small></div>'});
   h+='</div>';
   /* bookings */
   h+='<div class="sec" id="s_book"><h4>Bookings <span class="cnt">'+l.bookings.length+'</span></h4>';
@@ -1806,7 +1903,7 @@ function drawer(){
     '<div id="sto_wrap" style="'+(l.status==='other'?'':'display:none;')+'margin-top:6px"><input type="text" id="sto" maxlength="60" value="'+esc(l.statusOther||'')+'" placeholder="Type the reason, for example Wrong number" aria-label="What does Other mean"></div>'+
     '<label for="nt">Note (feedback from the customer)</label><textarea id="nt" rows="3" placeholder="What did the customer say?"></textarea>'+
     '<div id="sec_vlock"'+(regOk(l,l.project)?'':' data-on="1"')+' style="'+(sv.visit&&!regOk(l,l.project)?'':'display:none')+'"><div class="msg err" role="status" style="margin:10px 0 0"><b>Site visit is locked.</b> '+esc(visitLockMsg(l,l.project))+'<div class="row" style="margin-top:8px"><button type="button" class="btn small" data-jump="s_reg">Go to Lead registration</button></div></div></div>'+
-    '<div id="sec_visit" style="'+(sv.visit&&regOk(l,l.project)?'':'display:none')+'"><label for="vd" id="vd_lbl">'+(l.status==='revisit'?'Revisit date':'Site visit date')+'</label><div class="row"><input type="date" id="vd"><select id="vs" aria-label="Time slot"><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option></select></div></div>'+
+    '<div id="sec_visit" style="'+(sv.visit&&regOk(l,l.project)?'':'display:none')+'"><label for="vd" id="vd_lbl">'+(l.status==='revisit'?'Revisit date':'Site visit date')+'</label><div class="row"><input type="date" id="vd" value="'+pvDate(l)+'"><input type="time" id="vt" aria-label="Visit time" value="'+pvTime(l)+'" class="bigtime" style="max-width:150px"></select></div></div>'+
     '<div id="sec_follow" style="'+(sv.follow?'':'display:none')+'"><label for="fn">Next follow-up</label><div class="row"><input type="text" id="fn" placeholder="What to do (leave empty if none)" style="flex:1;min-width:0"><select id="fd" aria-label="When"><option value="0">Today</option><option value="1" selected>Tomorrow</option><option value="3">In 3 days</option><option value="7">Next week</option></select></div></div>'+
     '<div id="sec_book" style="'+(sv.book?'':'display:none')+'"><label for="bp">Booking details (fill these to save the booking now)</label><div class="row"><select id="bk" aria-label="Type"><option value="booking">Booking</option>'+(open.length?'<option value="rebooking"'+(l.status==='rebooking'?' selected':'')+'>Rebooking</option>':'')+'</select>'+
     (open.length?'<select id="bf" aria-label="Replaces which booking"><option value="">Replaces…</option>'+open.map(function(b){return '<option value="'+b.id+'">'+esc(b.prop)+'</option>'}).join('')+'</select>':'')+
@@ -1925,7 +2022,7 @@ var KB=[
  {k:['status','change status','update lead','tag','contacted','negotiating','stage'],q:'How do I change a lead\'s status?',a:'Open the lead, go to the <b>Update</b> section, pick the new status and save. Choosing <b>Other</b> asks you to type the reason. Choosing <b>Visit booked</b> or <b>Revisit</b> asks for the date. Booking asks for the booking details.'},
  {k:['note','feedback','comment','write note','remark'],q:'How do I write feedback on a lead?',a:'Open the lead, go to <b>Notes</b> and type what the customer said, then save. The newest note shows in the <b>Recent feedback</b> column of the lead list, coloured by the lead\'s status. Writing a note also opens the next lead in your queue.'},
  {k:['follow','follow-up','followup','call back','callback','reminder lead'],q:'How do I set a follow-up?',a:'Open the lead, go to <b>Follow-ups</b>, pick the date and add a short note. Due follow-ups show in the top banner and on the Today tab.'},
- {k:['visit','site visit','book visit','schedule visit','add visit','new visit','enter visit','create visit','fix visit'],q:'How do I book a site visit?',a:'Open the lead and set the status to <b>Visit booked</b>. Pick the date and the time of day. The customer must be <b>Registered</b> for that project first, otherwise the app will ask you to send a registration request. Booked visits appear in <b>Visit schedule</b>.',go:['schedule','Open Visit schedule']},
+ {k:['visit','site visit','book visit','schedule visit','add visit','new visit','enter visit','create visit','fix visit'],q:'How do I book a site visit?',a:'Open the lead and set the status to <b>Visit booked</b>. Pick the date and the time. You get an alarm on your phone at that time. The customer must be <b>Registered</b> for that project first, otherwise the app will ask you to send a registration request. Booked visits appear in <b>Visit schedule</b>.',go:['schedule','Open Visit schedule']},
  {k:['visited','missed','cancel visit','mark visit','visits done','not updated','update visit'],q:'How do I mark a visit as done or missed?',a:'Go to <b>Visit schedule</b> or <b>Visits done</b>. On the visit row tap <b>Visited</b>, <b>Missed</b> or <b>Cancel</b>. Past visits that nobody updated show as <b>Not updated yet</b> in Visits done.',go:['vdone','Open Visits done']},
  {k:['revisit','second visit','visit again'],q:'What is a revisit?',a:'A revisit is when a customer who already saw the site wants to see it again. Set the lead\'s status to <b>Revisit</b> and pick the date. It shows in the <b>Revisits</b> tab.',go:['revisits','Open Revisits']},
  {k:['booking','book flat','rebooking','agreement','brokerage','unit'],q:'How do I record a booking?',a:'Open the lead and set the status to <b>Booking</b>, or use <b>Bookings</b> inside the lead. Enter the property, unit number, date, agreement value, sale value and brokerage %. A rebooking replaces the earlier booking. All of them appear in the <b>Booking</b> tab.',go:['booking','Open Booking']},
@@ -2043,7 +2140,7 @@ function hCard(l){
   if(ln)h+='<br>Last feedback ('+esc(fmtT(ln.at))+', '+esc(uname(ln.by))+'): &ldquo;'+esc(ln.text)+'&rdquo;';else h+='<br>No feedback written yet.';
   if(ns.length>1)h+=' <small>('+ns.length+' feedbacks in all)</small>';
   var vs=visits.filter(function(v){return v.lead===l.id}).sort(function(a,b){return a.date<b.date?1:-1});
-  if(vs.length){var v=vs[0];h+='<br>Visit: '+esc(fmtD(v.date))+', '+esc(v.slot)+' ('+({booked:'booked',done:'done',missed:'missed',cancelled:'cancelled'}[v.status]||v.status)+')'}
+  if(vs.length){var v=vs[0];h+='<br>Visit: '+esc(fmtD(v.date))+', '+esc(vLabel(v))+' ('+({booked:'booked',done:'done',missed:'missed',cancelled:'cancelled'}[v.status]||v.status)+')'}
   var b=lastB(l);if(b)h+='<br>Booking: '+esc(b.prop||'')+(b.sale?' · '+esc(inr(b.sale)):'')+' on '+esc(fmtD(iso(b.date)));
   return h+'<br><button type="button" class="hgo" data-hlead="'+l.id+'">Open '+esc(l.name)+'</button></div>';
 }
@@ -2079,7 +2176,7 @@ function helpData(t){
       var parts=[];['booked','done','missed','cancelled'].forEach(function(k){if(c[k])parts.push(c[k]+' '+ST[k])});
       if(done)out=pre+'<b>'+hPl(c.done||0,nm+' done')+'</b> '+per+(c.done?'':'. Nothing was marked done yet')+'. Total '+nm+'s '+per+': '+vl.length+' ('+parts.join(', ')+').';
       else out=pre+'Yes. <b>'+hPl(vl.length,nm)+'</b> '+per+': '+parts.join(', ')+'.';
-      out+='<ul class="hul">'+vl.slice(0,8).map(function(v){var l=LD(v.lead);return '<li><b>'+esc(l?l.name:'Lead')+'</b> · '+esc(v.prop||(l&&l.project)||'')+' · '+esc(v.slot)+' · '+ST[v.status]+(v.date!==w.from&&w.from!==w.to?' · '+esc(fmtD(v.date)):'')+(me.role!=='agent'?' · '+esc(uname(v.agent)):'')+'</li>'}).join('')+'</ul>'+(vl.length>8?'<small>And '+(vl.length-8)+' more. Open the list to see all.</small>':'');
+      out+='<ul class="hul">'+vl.slice(0,8).map(function(v){var l=LD(v.lead);return '<li><b>'+esc(l?l.name:'Lead')+'</b> · '+esc(v.prop||(l&&l.project)||'')+' · '+esc(vLabel(v))+' · '+ST[v.status]+(v.date!==w.from&&w.from!==w.to?' · '+esc(fmtD(v.date)):'')+(me.role!=='agent'?' · '+esc(uname(v.agent)):'')+'</li>'}).join('')+'</ul>'+(vl.length>8?'<small>And '+(vl.length-8)+' more. Open the list to see all.</small>':'');
     }
     if(wasDef)out+=' <small>Showing today. Add a day, like <i>yesterday</i> or <i>25 Dec</i>, to see another day.</small>';
     go=[ent==='revisit'?'revisits':(done||(w.to<iso(new Date()))?'vdone':'schedule'),'Open the list'];
@@ -2190,19 +2287,69 @@ function helpPanel(){
   pan.innerHTML='<div class="hp-head"><img src="logo.png" alt=""><div><b>Reja help</b><small>Ask how to use the CRM</small></div><button type="button" data-helpclose="1" aria-label="Close help">&times;</button></div><div id="help_body" class="hp-body"></div><div id="help_chips" class="hp-chips"></div><form class="hp-in" data-form="helpsend"><input type="text" id="help_in" maxlength="120" autocomplete="off" placeholder="Type your question, for example: how to book a visit" aria-label="Your question"><button class="btn primary" type="submit">Ask</button></form>';
   document.body.appendChild(pan);helpOpen=true;helpDraw();var i=document.getElementById('help_in');if(i&&window.innerWidth>640)i.focus();
 }
-function skyline(){
-  var o='',w=0,add=function(x,y,wd,ht,cols,rows){o+='<rect x="'+x+'" y="'+y+'" width="'+wd+'" height="'+ht+'" class="ol"/>';for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){var wx=x+10+c*((wd-20)/cols),wy=y+12+r*((ht-22)/rows);w++;o+='<rect class="wn" style="animation-delay:'+(((w*37)%90)/10).toFixed(1)+'s;animation-duration:'+(4+(w%5))+'s" x="'+wx.toFixed(1)+'" y="'+wy.toFixed(1)+'" width="7" height="8" rx="1"/>'}};
-  add(150,118,54,72,2,3);add(214,60,62,130,2,5);add(100,138,40,52,2,2);add(470,112,40,78,2,3);
-  o+='<path class="ol" d="M300 96 378 36l78 60v94H300zM356 190v-44h44v44M378 36V16"/><rect class="wn" style="animation-delay:1.2s" x="318" y="112" width="22" height="18" rx="2"/><rect class="wn" style="animation-delay:3.1s" x="416" y="112" width="22" height="18" rx="2"/><path class="ol" d="M60 190h460"/>';
-  return '<svg class="sky" viewBox="0 0 520 200" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">'+o+'</svg>';
+function skyline(mode){
+  var light=mode==='light',R=(function(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})(7);
+  var C=light?{far:'#1d3f86',far2:'#2a58b0',mid:'#173670',mid2:'#2c5cb8',nr:'#10285a',nr2:'#2a4f9e',win:'#ffffff',wo:.5,fo:.14,mo:.3,no:.55}:{far:'#a9c3f5',far2:'#6f93d8',mid:'#7da0e6',mid2:'#2a4d98',nr:'#9db9f1',nr2:'#1a3470',win:'#e3edff',wo:.42,fo:.16,mo:.42,no:.78};
+  var o='<defs>'+
+   '<linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+C.far+'"/><stop offset="1" stop-color="'+C.far2+'"/></linearGradient>'+
+   '<linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+C.mid+'"/><stop offset="1" stop-color="'+C.mid2+'"/></linearGradient>'+
+   '<linearGradient id="gn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+C.nr+'"/><stop offset="1" stop-color="'+C.nr2+'"/></linearGradient>'+
+   '<linearGradient id="gs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'+
+   '<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd9a0" stop-opacity="'+(light?'.35':'.55')+'"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>'+
+   '<pattern id="wa" width="9" height="13" patternUnits="userSpaceOnUse"><rect x="2" y="3" width="5" height="7" rx=".6" fill="'+C.win+'"/></pattern>'+
+   '<pattern id="wb" width="7" height="10" patternUnits="userSpaceOnUse"><rect x="1.5" y="2" width="4" height="5.5" rx=".5" fill="'+C.win+'"/></pattern>'+
+   '<pattern id="wc" width="14" height="15" patternUnits="userSpaceOnUse"><rect x="2" y="3" width="10" height="8" rx=".8" fill="'+C.win+'"/><rect x="0" y="12.5" width="14" height="2.2" fill="#000" fill-opacity=".28"/></pattern>'+
+   '<pattern id="mu" width="6" height="8" patternUnits="userSpaceOnUse"><rect width="1" height="8" fill="#fff" fill-opacity=".1"/></pattern></defs>';
+  if(!light)o+='<circle cx="1010" cy="60" r="150" fill="url(#glow)"/>';
+  var G=250,lit=0,blink='';
+  function tower(x,w,h,layer,kind,id){
+    var fill=layer===0?'url(#gf)':layer===1?'url(#gm)':'url(#gn)',op=layer===0?C.fo*3.2:layer===1?C.mo+.28:C.no+.2,y=G-h,pat=id||(layer===0?'wb':layer===1?'wa':(kind==='apt'?'wc':'wa')),g='<g transform="translate('+x+','+y+')" opacity="'+Math.min(op,1).toFixed(2)+'">';
+    var tw=w;
+    if(kind==='step'){g+='<rect x="'+w*.18+'" y="-26" width="'+w*.64+'" height="28" fill="'+fill+'"/><rect x="'+w*.32+'" y="-44" width="'+w*.36+'" height="20" fill="'+fill+'"/><rect x="'+(w/2-1)+'" y="-84" width="2" height="42" fill="'+C.win+'" fill-opacity=".7"/>';if(layer===2&&!blink)blink='<circle class="bl" cx="'+(x+w/2)+'" cy="'+(y-84)+'" r="2.6" fill="#ff4d4d"/>'}
+    else if(kind==='slant'){g+='<path d="M0 0 L'+w+' -26 L'+w+' 2 L0 2Z" fill="'+fill+'"/>'}
+    else if(kind==='spire'){g+='<path d="M'+w*.3+' 2 L'+w*.5+' -38 L'+w*.7+' 2Z" fill="'+fill+'"/><rect x="'+(w/2-.8)+'" y="-70" width="1.6" height="34" fill="'+C.win+'" fill-opacity=".7"/>'}
+    else if(kind==='crown'){g+='<rect x="'+w*.12+'" y="-9" width="'+w*.76+'" height="11" fill="'+fill+'"/><rect x="'+w*.3+'" y="-17" width="'+w*.18+'" height="9" fill="'+fill+'"/><rect x="'+w*.58+'" y="-14" width="'+w*.14+'" height="6" fill="'+fill+'"/>'}
+    else{g+='<rect x="'+w*.1+'" y="-8" width="'+w*.3+'" height="10" fill="'+fill+'"/><rect x="'+w*.55+'" y="-5" width="'+w*.2+'" height="7" fill="'+fill+'"/>'}
+    g+='<rect width="'+w+'" height="'+(h+6)+'" fill="'+fill+'"/><rect width="'+w+'" height="'+(h+6)+'" fill="url(#mu)"/><rect x="3" y="4" width="'+(w-6)+'" height="'+(h-8)+'" fill="url(#'+pat+')" fill-opacity="'+C.wo+'"/><rect x="'+(w-3)+'" width="3" height="'+(h+6)+'" fill="#fff" fill-opacity=".14"/><rect x="0" width="'+(w*.35)+'" height="'+(h+6)+'" fill="url(#gs)"/>';
+    if(layer===2){var n=Math.max(3,Math.round(w*h/900));for(var i=0;i<n;i++){var wx=4+Math.floor(R()*((w-12)/9))*9+2,wy=6+Math.floor(R()*((h-16)/13))*13+3;lit++;g+='<rect class="lw" style="animation-delay:'+((lit*53%80)/10).toFixed(1)+'s" x="'+wx+'" y="'+wy+'" width="5" height="7" rx=".6"/>'}}
+    return g+'</g>';
+  }
+  var x,kinds=['flat','crown','step','slant','spire'];
+  for(x=-10;x<1230;){var w=24+R()*26,h=70+R()*85;o+=tower(x,w,h,0,kinds[Math.floor(R()*5)]);x+=w+4+R()*10}
+  for(x=4;x<1230;){var w2=44+R()*36,h2=105+R()*105;o+=tower(x,w2,h2,1,kinds[Math.floor(R()*5)]);x+=w2+8+R()*20}
+  var near=[[520,70,150,'step'],[606,58,118,'apt'],[690,84,198,'step'],[790,64,132,'crown'],[868,92,168,'apt'],[974,70,214,'spire'],[1058,96,150,'apt'],[1166,64,176,'crown'],[430,62,108,'apt'],[360,70,84,'flat']];
+  near.forEach(function(n){o+=tower(n[0],n[1],n[2],2,n[3])});
+  o+=blink;
+  o+='<rect x="0" y="'+(G+4)+'" width="1200" height="40" fill="'+(light?'#10285a':'#0c1f4a')+'" opacity=".55"/><g fill="'+(light?'#10285a':'#0e2552')+'" opacity=".9">';
+  for(x=330;x<1200;x+=26+R()*30){var r=7+R()*8;o+='<circle cx="'+x+'" cy="'+(G-r+6)+'" r="'+r+'"/>'}
+  o+='</g><rect x="0" y="'+(G+3)+'" width="1200" height="2" fill="#fff" fill-opacity=".18"/>';
+  return '<svg class="sky" viewBox="0 0 1200 260" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">'+o+'</svg>';
 }
 
+var moreOpen=false;
+var NICO={today:'M3 11l9-8 9 8M5 10v10h14V10',inbox:'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5',leads:'M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-2a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8',team:'M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-2a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8',schedule:'M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',vdone:'M5 13l4 4L19 7',revisits:'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',booking:'M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',queue:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',prospects:'M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.8 5.7 21l1.5-7L2 9.3l7-.8z',loans:'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',reports:'M4 20V10M10 20V4M16 20v-8M22 20H2',history:'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',export:'M12 3v12m0 0l-4-4m4 4l4-4M4 21h16',settings:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6',regreq:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',more:'M5 12h.01M12 12h.01M19 12h.01'};
+function nico(k){return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(NICO[k]||NICO.more)+'"/></svg>'}
+function bottomNav(){
+  if(!me||view!=='app')return '';
+  var tabs=tabsFor(),has=function(k){return tabs.some(function(t){return t[0]===k})},nameOf=function(k){var t=tabs.filter(function(x){return x[0]===k})[0];return t?t[1]:k},
+    short={schedule:'Visits',leads:'Leads',booking:'Booking',today:'Today',inbox:'Inbox',loans:'Loans'},
+    set={admin:['inbox','leads','+','schedule','more'],manager:['leads','schedule','+','booking','more'],agent:['today','leads','+','schedule','more'],loan:['loans','leads','+','booking','more']}[me.role]||['leads','+','more'];
+  var badge={inbox:inboxList().length,queue:queueCount()};
+  var h='<nav class="bnav" aria-label="Main">'+set.map(function(k){
+    if(k==='+')return '<button type="button" class="bn-add" data-addlead="1" aria-label="Add lead"><span>+</span></button>';
+    if(k==='more')return '<button type="button" class="bn'+(moreOpen?' on':'')+'" data-more="1">'+nico('more')+'<small>More</small></button>';
+    if(!has(k))return '';
+    return '<button type="button" class="bn'+(tab===k&&!moreOpen?' on':'')+'" data-tab="'+k+'">'+nico(k)+(badge[k]?'<i class="bd">'+badge[k]+'</i>':'')+'<small>'+(short[k]||nameOf(k))+'</small></button>'}).join('')+'</nav>';
+  if(moreOpen)h+='<div class="mshade" data-more="0"></div><div class="msheet" role="dialog" aria-label="All sections"><div class="mgrab"></div><h3>All sections</h3><div class="mgrid">'+tabs.map(function(t){var b=badge[t[0]];return '<button type="button" class="mi'+(tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+nico(t[0])+(b?'<i class="bd">'+b+'</i>':'')+'<span>'+esc(t[1])+'</span></button>'}).join('')+'</div></div>';
+  return h;
+}
 function tabsFix(){var t=document.querySelector('.tabs');if(!t)return;var a=t.querySelector('[aria-selected=true]');if(a&&t.scrollWidth>t.clientWidth+4)t.scrollLeft=Math.max(0,a.offsetLeft-30)}
 function render(){render0();navSync();helpSync()}
 function render0(){
   var root=document.getElementById('app'),h='';
   if(view==='boot'){root.innerHTML='<div class="auth splash"><div class="sp-ring"></div><div class="sp-card"><img class="sp-logo" src="logo.png" alt="Reja Realty"></div><div class="sp-tag">Customer relationship manager</div><div class="sp-bar"><i></i></div><p class="sp-hint">Opening your workspace</p></div>';return}
   if(view==='login'||view==='reset'){root.innerHTML=authView();return}
+  if(view==='retry'){root.innerHTML='<div class="auth"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div><h1>Could not connect</h1><p class="hint">'+esc(authMsg||'The internet is slow or not reachable.')+' You are still signed in.</p><button class="btn primary" data-retry="1">Try again</button></div>';return}
   if(view==='blocked'){root.innerHTML='<div class="auth"><div class="brand"><img class="logo" src="logo.png" alt="Reja Realty"><small>CRM</small></div><h1>No access</h1><p class="hint">'+esc(authMsg||'Your account is not active. Ask your admin.')+'</p><button class="btn" data-logout="1">Sign out</button></div>';return}
   var hr=new Date().getHours(),first=String(me.name||'').trim().split(/\s+/)[0]||'there';
   h+='<header class="hero">'+skyline()+'<div class="hrow"><img class="logo" src="logo.png" alt="Reja Realty"><div class="hello"><small>'+(hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')+' · '+esc(new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'}))+'</small><h1>'+esc(first)+'</h1></div><span class="chip">'+esc((ROLEWORD[me.role]||me.role).toLowerCase())+'</span><button class="btn small" data-tab="settings">Settings</button></div>';
@@ -2219,6 +2366,7 @@ function render0(){
   h+='<div class="tabsw"><button type="button" class="tabarr l" data-tscroll="-1" aria-label="Scroll tabs left">&#8249;</button><div class="tabs" role="tablist">'+tabsFor().filter(function(t){return t[0]!=='team'}).map(function(t){var n=t[0]==='inbox'?inboxList().length:(t[0]==='queue'?queueCount():t[0]==='regreq'?pendingRegs().length:(t[0]==='team'&&me.role==='admin'?pendingReqs().length:0));return '<button class="tab" role="tab" aria-selected="'+(tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+(n?'<span class="n">'+n+'</span>':'')+'</button>'}).join('')+'</div><button type="button" class="tabarr r" data-tscroll="1" aria-label="Scroll tabs right">&#8250;</button></div>';
   h+=body();
   if(addOpen)h+=addForm();else if(editUser)h+=editForm();else if(openLead)h+=drawer();
+  h+=bottomNav();
   var keepV={};['cp1','cp2'].forEach(function(i){var e0=document.getElementById(i);if(e0&&e0.value&&!setMsg)keepV[i]=e0.value});
   var ae=document.activeElement,keepF=null;
   if(ae&&ae.id&&root.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)){keepF={id:ae.id,v:ae.value,a:ae.selectionStart,b:ae.selectionEnd}}
@@ -2226,6 +2374,7 @@ function render0(){
   if(keepF){var ne=document.getElementById(keepF.id);if(ne&&ne.tagName===(ae.tagName)&&ne.type===ae.type){if(ne.value!==keepF.v)ne.value=keepF.v;try{ne.focus();if(keepF.a!=null&&ne.type!=='password')ne.setSelectionRange(keepF.a,keepF.b)}catch(e){}}}
   for(var kv in keepV){var e1=document.getElementById(kv);if(e1&&!e1.value)e1.value=keepV[kv]}
   labelTables(root);tabsFix();
+  if(me&&view==='app')store('rr_nav',{uid:me.id,tab:tab,ol:openLead||null});
   if(addOpen)custHint();
 }
 
@@ -2242,12 +2391,16 @@ async function enter(){
       else if(st==='rejected'){view='blocked';authMsg='The admin did not approve you. You are not allowed to use this app.';render();return}
     }
     if(!me||!me.active){view='blocked';authMsg=me?'Your account is not active. Ask your admin.':'This account is not set up in the CRM. Ask your admin to approve your email.';render();return}
-    await reload();loadErr='';view='app';document.body.classList.add('intro');setTimeout(function(){document.body.classList.remove('intro')},2200);tab=defTab();openLead=null;addOpen=false;editUser=null;person='';navSig='';startAlerts();
-  }catch(e){view='login';authErr=true;authMsg=friendly(e);S=null}
+    await reload();loadErr='';view='app';document.body.classList.add('intro');setTimeout(function(){document.body.classList.remove('intro')},2200);tab=defTab();openLead=null;addOpen=false;editUser=null;person='';navSig='';
+    var sv=load('rr_nav');if(sv&&sv.uid===me.id){if(tabsFor().some(function(t){return t[0]===sv.tab}))tab=sv.tab;if(sv.ol&&LD(sv.ol))openLead=sv.ol}
+    startAlerts();
+  }catch(e){
+    if(S&&!(e&&(e.status===401||e.status===403))){view='retry';authMsg=friendly(e)}else{view='login';authErr=true;authMsg=friendly(e);S=null}
+  }
   render();
 }
 function signOut(){stopAlerts();keep={nm:'',em:''};
-  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];docs=[];loans=[];
+  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];docs=[];loans=[];lnotes=[];
   if(t){fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{'apikey':CFG.key,'Authorization':'Bearer '+t}}).catch(function(){})}
   view='login';authMode='login';authMsg='';navSig='';render();
 }
@@ -2263,6 +2416,7 @@ async function boot(){
     if(p.type==='recovery'){view='reset';render();return}
     await enter();return}
   if(await refresh()){await enter();return}
+  if(netTrouble&&load('rr_rt')){view='retry';render();return}
   view='login';render();
 }
 
@@ -2270,8 +2424,10 @@ async function boot(){
 var H={
   mode:function(d){authMode=d.mode;authMsg='';render()},
   logout:function(){signOut()},
+  retry:function(){netTrouble=false;view='boot';render();boot()},
   refresh:function(){act(async function(){},'Up to date.')},
-  tab:function(d){flash='';setMsg='';query='';vStat='all';vWin='all';prF='all';pSpec='';tab=d.tab;openLead=null;editUser=null;confirmRemove=null;render()},
+  more:function(d){moreOpen=d.more==='1'?!moreOpen:false;render()},
+  tab:function(d){moreOpen=false;flash='';setMsg='';query='';vStat='all';vWin='all';prF='all';pSpec='';tab=d.tab;openLead=null;editUser=null;confirmRemove=null;render()},
   open:function(d,t,e){if(e.target.closest('button,select,input,label,a'))return;flash='';openLead=+d.open;render()},
   copyphone:function(d,el){var t=d.copyphone;var done=function(){snack('Number copied: +'+t)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText('+'+t).then(done,done)}else{try{var x=document.createElement('textarea');x.value='+'+t;document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}catch(e){}done()}},
   resend:function(){A.sendcode()},
@@ -2287,7 +2443,7 @@ var H={
   setsize:function(d){applySize(d.setsize);render()},
   close:function(){flash='';openLead=null;addOpen=false;editUser=null;render()},
   rep:function(d){repPeriod=d.rep;tab='reports';openLead=null;render()},
-  addlead:function(){addOpen=true;openLead=null;draft={};custRes=null;pasteList=null;render()},
+  addlead:function(){moreOpen=false;addOpen=true;openLead=null;draft={};custRes=null;pasteList=null;render()},
   readpaste:function(){
     var txt=val('pastebox'),L=parsePaste(txt);
     if(!txt.trim()){say('Paste the WhatsApp message first.',true);return render()}
@@ -2303,7 +2459,10 @@ var H={
     var id=+d.sendreq,pr=val('rq_p').trim(),rm=val('rq_rm').trim();
     if(!pr){say('Choose a saved project or type the project name.',true);return render()}
     if(rm.replace(/\D/g,'').length<10){say('Type your 10 digit mobile number (RM No.).',true);return render()}
-    act(async function(){await rpc('request_registration',{p_lead:id,p_project:pr,p_rm:rm});me.phone=rm.replace(/\D/g,'').slice(-10);return pr},function(p){return 'Request sent to the admin for '+p+'.'});
+    var vd=rqDate,vt=val('rq_vt');
+    if(!vd){say('Choose the date the customer will visit.',true);return render()}
+    if(!vt){say('Choose the time the customer will visit.',true);return render()}
+    act(async function(){await rpc('request_registration',{p_lead:id,p_project:pr,p_rm:rm,p_visit_date:vd,p_visit_time:vt});rqDate='';me.phone=rm.replace(/\D/g,'').slice(-10);return pr},function(p){return 'Request sent to the admin for '+p+'. Visit planned for '+fmt(localDate(vd))+' at '+tm12(vt)+'.'});
   },
   reply:function(d){var a=d.reply.split('|'),id=+a[0],st=a[1],nt=val('rrn_'+id).trim();
     if(st==='duplicate'&&!nt){var q0=regReqs.filter(function(x){return x.id===id})[0];say('Type a short message for '+(q0?uname(q0.by):'the requester')+' before marking Duplicate.',true);render();var bx=document.getElementById('rrn_'+id);if(bx){bx.focus();bx.scrollIntoView({block:'center'})}return}
@@ -2360,6 +2519,8 @@ var H={
   stop:function(){},
   helpopen:function(){helpPanel()},
   helpclose:function(){helpPanel()},
+  rqdate:function(d){rqDate=d.rqdate;document.querySelectorAll('#rq_dates .dchip').forEach(function(b){b.classList.toggle('on',b.dataset.rqdate===rqDate)})},
+  rrf:function(d){rrF=d.rrf;render()},
   hq:function(d){helpAsk(d.hq)},
   hlead:function(d){if(helpOpen)helpPanel();flash='';openLead=+d.hlead;render()},
   tscroll:function(d){var t=document.querySelector('.tabs');if(t)t.scrollBy({left:(+d.tscroll)*220,behavior:'smooth'})},
@@ -2390,7 +2551,7 @@ var H={
   unassign:function(d){var p=d.unassign.split('|');act(function(){return rpc('unassign_agent',{p_lead:+p[0],p_agent:p[1]})},'Agent taken off the lead.')},
   addagent:function(d){var a=val('ad');act(function(){return rpc('assign_lead',{p_lead:+d.addagent,p_agents:[a]})},'Agent added to the lead.')},
   submitlead:function(d){
-    var l=LD(+d.submitlead),proj=val('dp').trim(),em=val('de').trim(),st=val('st'),other=(document.getElementById('sto')?val('sto').trim():''),note=val('nt').trim(),vs=val('vs'),fd=+val('fd'),rg=val('rgs'),sec=secVis(st);
+    var l=LD(+d.submitlead),proj=val('dp').trim(),em=val('de').trim(),st=val('st'),other=(document.getElementById('sto')?val('sto').trim():''),note=val('nt').trim(),vt=val('vt')||'11:00',vs=(+vt.slice(0,2)<12?'morning':(+vt.slice(0,2)<17?'afternoon':'evening')),fd=+val('fd'),rg=val('rgs'),sec=secVis(st);
     var vd=sec.visit?val('vd'):'',fn=sec.follow?val('fn').trim():'';
     var kind=val('bk'),prop=val('bp').trim(),agr=parseInt(val('ba').replace(/[^\d]/g,''),10),sale=parseInt(val('bs').replace(/[^\d]/g,''),10),from=val('bf'),bdate=val('bd')||iso(new Date());
     var wantBooking=sec.book&&!!(val('ba').trim()||val('bs').trim()),unit=val('bu').trim(),brkS=val('bkr').trim().replace('%',''),brk=brkS===''?null:parseFloat(brkS);
@@ -2413,7 +2574,7 @@ var H={
       if(regChanged){await rpc('set_reg_status',{p_lead:l.id,p_status:rg});did.push('registration')}
       if(note){await ins('lead_notes',{lead_id:l.id,user_id:me.id,note:note});did.push('note')}
       if(fn){await ins('follow_ups',{lead_id:l.id,user_id:me.id,due_at:iso(day(fd))+'T09:00:00',note:fn});did.push('follow-up')}
-      if(vd){await ins('site_visits',{lead_id:l.id,agent_id:me.id,visit_date:vd,slot:vs,property_text:proj||null,kind:st==='revisit'?'revisit':'visit'});did.push(st==='revisit'?'revisit':'site visit')}
+      if(vd){await ins('site_visits',{lead_id:l.id,agent_id:me.id,visit_date:vd,slot:vs,visit_time:vt,property_text:proj||null,kind:st==='revisit'?'revisit':'visit'});did.push(st==='revisit'?'revisit':'site visit')}
       var newStatus=st;
       if(vd&&!statusChanged&&(l.status==='new'||l.status==='contacted'))newStatus='visit_booked';
       if(newStatus!==l.status||statusChanged){await rpc('set_lead_status',{p_lead:l.id,p_status:newStatus,p_other:newStatus==='other'?other:null});did.push('status')}
@@ -2451,17 +2612,21 @@ var H={
   alerts:function(){try{Notification.requestPermission().then(function(){render()})}catch(e){}},
   toastclose:function(d){closeToast(d.toastclose)},
   testalarm:function(){audioCtx();alarmBurst();var b=document.getElementById('soundbar');if(b&&soundOn())b.remove();if(!soundOn())soundBanner()},
-  soundon:function(){audioCtx();alarmBurst();var b=document.getElementById('soundbar');if(b)b.remove()},
+  soundon:function(){store('rr_snd','1');audioCtx();alarmBurst();var b=document.getElementById('soundbar');if(b)b.remove()},
   toastinfo:function(d,el){var t=el.closest('.toast');if(t)t.remove()},
   alarmclose:function(d){closeAlarm(d.alarmclose)},
   alarmsnooze:function(d){var k=d.alarmsnooze;closeAlarm(k);snooze[k.replace(/[hms]$/,'')]=Date.now()+600000},
   alarmopen:function(d){var lid=+d.lead;closeAlarm(d.alarmopen);if(LD(lid)){openLead=lid;flash='';render()}},
   toastopen:function(d){var id=d.toastopen,lid=+d.lead;closeToast(id);if(LD(lid)){tab=tabsFor().some(function(t){return t[0]==='leads'})?'leads':tab;openLead=lid;flash='';render()}else{reload().then(function(){openLead=lid;render()})}},
+  loanedit:function(d){loanEdit[+d.loanedit]=true;render()},
+  loancancel:function(d){loanEdit[+d.loancancel]=false;render()},
+  addlnote:function(d){var id=+d.addlnote,t=val('ln_new').trim();if(!t){say('Write the note first.',true);return render()}
+    act(function(){return rpc('add_loan_note',{p_lead:id,p_note:t})},'Note saved.',function(){lnotes.push({id:'t'+Date.now(),lead:id,by:me.id,note:t,at:new Date().toISOString()})})},
   saveloan:function(d){
-    var id=+d.saveloan,amt=val('ln_amt').replace(/[^0-9]/g,''),needs=val('ln_needs'),bank=val('ln_bank').trim(),st=val('ln_st'),note=val('ln_note').trim();
+    var id=+d.saveloan,amt=val('ln_amt').replace(/[^0-9]/g,''),needs=val('ln_needs'),bank=val('ln_bank').trim(),st=val('ln_st'),note=(LN(id)||{note:''}).note||'';
     var stNew=needs==='no'?'not_needed':(needs==='yes'&&(st==='asking'||st==='not_needed')?'documents':st);
-    act(function(){return rpc('set_loan_case',{p_lead:id,p_needs:needs||null,p_bank:bank||null,p_amount:amt?+amt:null,p_status:st||null,p_note:note||null})},'Loan details saved.',function(){
-      var c=LN(id);if(!c){c={lead:id};loans.push(c)}
+    act(function(){return rpc('set_loan_case',{p_lead:id,p_needs:needs||null,p_bank:bank||null,p_amount:amt?+amt:null,p_status:st||null,p_note:note||null})},'Loan details saved'+(bank?': '+bank:'')+(amt?' · '+inr(+amt):'')+'.',function(){
+      loanEdit[id]=false;var c=LN(id);if(!c){c={lead:id};loans.push(c)}
       c.needs=needs;c.bank=bank;c.amount=amt?+amt:null;c.status=stNew;c.note=note;c.by=me.id;c.at=new Date().toISOString();
     });
   },
@@ -2513,6 +2678,7 @@ document.addEventListener('change',function(e){var i=e.target.id;
   if(i==='ppers'){prPerson=e.target.value;render();return}
   if(i==='vprs'){vPerson=e.target.value;render();return}
   if(i==='hprs'){hPerson=e.target.value;render();return}
+  if(i==='rrprs'){rrPerson=e.target.value;render();return}
   if(i==='bprs'){bkPerson=e.target.value;render();return}
   if(i==='bdoc'){bkDoc=e.target.value;render();return}
   if(i==='al_assign'){draft.assign=e.target.value;return}
@@ -2531,7 +2697,7 @@ document.addEventListener('input',function(e){
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&/^rrc_\d+$/.test(e.target.id)){e.preventDefault();H.rrsend({rrsend:e.target.id.slice(4)});return}if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.classList&&e.target.classList.contains('stat')&&e.target.classList.contains('click')){e.preventDefault();e.target.click();return}if(e.key==='Escape'&&document.querySelector('.mdl')){document.querySelector('.mdl').remove();return}if(e.key==='Escape'&&(openLead||addOpen||editUser)){openLead=null;addOpen=false;editUser=null;render()}});
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'&&view==='app'){pollAlerts();checkVisits()}
-  if(document.visibilityState==='visible'&&view==='app'&&!busy&&!addOpen&&!editUser&&Date.now()-lastLoad>60000){reload().then(function(){loadErr='';render()}).catch(function(e){loadErr='Could not refresh: '+e.message;render()})}
+  if(document.visibilityState==='visible'&&view==='app'&&Date.now()-lastLoad>15000){softRefresh()}
 });
 applyTheme(themeMode());
 render();
