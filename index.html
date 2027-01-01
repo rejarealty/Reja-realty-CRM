@@ -496,7 +496,7 @@ tbody tr.click:hover{background:color-mix(in srgb,var(--info) 6%,transparent)}
 .dchip small{font-size:11px;opacity:.7}.dchip b{font-size:20px;line-height:1.1}
 .dchip:active{transform:scale(.94)}.dchip.on{background:linear-gradient(160deg,#14284f,#23478f);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(20,40,79,.3)}.dchip.on small,.dchip.on b{color:#fff;opacity:1}
 .bigtime{font-size:22px;font-weight:700;padding:8px 12px;max-width:170px}
-.vplan{margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(35,71,143,.09);font-size:14px}
+.chatlog{max-height:260px;overflow-y:auto;padding-right:2px}.vplan{margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(35,71,143,.09);font-size:14px}
 </style>
 
 <style id="skin6">
@@ -541,7 +541,7 @@ var LSTAT={asking:'Asking the customer',documents:'Collecting documents',applied
 var LPILL={asking:'new',documents:'contacted',applied:'negotiating',sanctioned:'closed_won',disbursed:'closed_won',rejected:'closed_lost',not_needed:'visited'};
 
 var S=null,me=null;
-var netTrouble=false,lastSig='',users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],docs=[],loans=[],lnotes=[],loanEdit={},rrF='all',rrPerson='',rqDate='',loanFilter='all',expFrom='',expTo='',expSet=false;
+var netTrouble=false,lastSig='',users=[],leads=[],follow=[],log=[],accounts=[],allowed=[],requests=[],audit=[],visits=[],docs=[],loans=[],lnotes=[],lchat=[],loanEdit={},rrF='all',rrPerson='',rqDate='',loanFilter='all',expFrom='',expTo='',expSet=false;
 var view='boot',authMode='login',authMsg='',authErr=false;
 var tab='',filter='all',openLead=null,addOpen=false,editUser=null,draft={},flash='',flashErr=false,confirmRemove=null,busy=false,loadErr='';
 var keep={nm:'',em:''},repPeriod='week',repAgent='all',lastLoad=0;
@@ -689,7 +689,7 @@ async function fetchAll(){
   if(!noSnap){
     try{
       var n=await rpc('get_snapshot');
-      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log,n.lead_documents||[],n.loan_cases||[],n.lead_queue||[],n.projects||[],n.lead_registrations||[],n.reg_requests||[],n.prospects||[],n.reg_messages||[],n.loan_notes||[]];
+      return [n.people,n.leads,n.lead_agents,n.lead_notes,n.lead_assignments,n.bookings,n.booking_agents,n.follow_ups,n.site_visits,n.users,n.allowed_emails,n.access_requests,n.audit_log,n.lead_documents||[],n.loan_cases||[],n.lead_queue||[],n.projects||[],n.lead_registrations||[],n.reg_requests||[],n.prospects||[],n.reg_messages||[],n.loan_notes||[],n.lead_chat||[]];
     }catch(e){if(e.status!==404&&!/get_snapshot|schema cache/i.test(e.message||''))throw e;noSnap=true}
   }
   var calls=[rpc('get_people'),q('leads','select=*&order=created_at.desc&limit=1000'),q('lead_agents'),q('lead_notes','select=*&order=created_at.asc&limit=5000'),
@@ -705,6 +705,7 @@ async function fetchAll(){
   calls.push(q('prospects','select=*').catch(function(){return []}));
   calls.push(q('reg_messages','select=*&order=created_at.asc&limit=3000').catch(function(){return []}));
   calls.push(q('loan_notes','select=*&order=created_at.asc&limit=3000').catch(function(){return []}));
+  calls.push(q('lead_chat','select=*&order=created_at.asc&limit=5000').catch(function(){return []}));
   return Promise.all(calls);
 }
 async function reload(){
@@ -724,6 +725,7 @@ async function reload(){
   var vbl={};visits.forEach(function(v){(vbl[v.lead]=vbl[v.lead]||[]).push(v.at)});
   leads.forEach(function(l){var a={};[l.created,l.upd].concat(l.notes.map(function(n){return n.at}),l.bookings.map(function(b){return b.created}),vbl[l.id]||[]).forEach(function(t){if(t)a[iso(parseTs(t))]=1});l.act=Object.keys(a)});
   prospects=(r[19]||[]).map(function(x){return{lead:x.lead_id,by:x.added_by,note:x.note||'',at:x.created_at,rv:x.exp_revisit?String(x.exp_revisit).slice(0,10):'',bk:x.exp_booking?String(x.exp_booking).slice(0,10):''}});
+  lchat=(r[22]||[]).map(function(x){return{id:x.id,lead:x.lead_id,by:x.sender,body:x.body,at:x.created_at}});
   lnotes=(r[21]||[]).map(function(x){return{id:x.id,lead:x.lead_id,by:x.user_id,note:x.note,at:x.created_at}});
   regMsgs=(r[20]||[]).map(function(x){return{id:x.id,req:x.request_id,by:x.sender,body:x.body,at:x.created_at}});
   log=r[4].map(function(a){return{ts:a.created_at,t:fmtT(a.created_at),lead:a.lead_id,user:a.user_id,action:a.action,by:a.by_user}});
@@ -948,7 +950,7 @@ function settingsBody(){
   h+='<div class="setg"><h3>Alerts and alarm</h3><p class="hint" style="margin:0 0 8px">Alerts and the visit alarm work while the CRM is open on your phone, even if the screen is minimised.</p><div class="row">'+
     (nt==='default'?'<button class="btn" data-alerts="1">Turn on phone alerts</button>':'')+'<button class="btn" data-testalarm="1">Test alarm sound</button></div>'+(nt==='denied'?'<p class="hint">Phone alerts are blocked in your browser settings for this site.</p>':'')+'</div>';
   h+='<div class="setg"><h3>Change password</h3>'+(setMsg?'<div class="msg'+(setErr?' err':'')+'" role="status">'+esc(setMsg)+'</div>':'')+'<form class="form" data-form="changepw"><label for="cp1">New password (8 or more characters)</label><input type="password" id="cp1" autocomplete="new-password"><label for="cp2">Type it again</label><input type="password" id="cp2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
-  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 35.</p></div>';
+  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 38.</p></div>';
   h+='<div class="setg"><div class="row"><button class="btn danger" data-logout="1">Sign out</button></div></div>';
   return h;
 }
@@ -1028,6 +1030,16 @@ function regSection(l){
   }
   return h+'</div>';
 }
+function leadChat(l){
+  var ms=lchat.filter(function(m){return m.lead===l.id}).sort(function(a,b){return a.at<b.at?-1:(a.at>b.at?1:a.id-b.id)}),admin=me.role==='admin';
+  if(!admin&&me.role!=='manager'&&me.role!=='agent')return '';
+  var h='<div class="sec lchat" id="s_chat"><h4><span class="ico" aria-hidden="true">&#128172;</span> Chat '+(admin?'with manager and agents':'with admin')+'</h4><p class="hint" style="margin:0 0 8px">'+(admin?'Write to the manager and agents of this lead.':'Ask the admin anything about this lead.')+'</p><div class="rrchat" role="log" aria-label="Chat about this lead"><div class="chatlog" id="lcl_'+l.id+'">';
+  if(!ms.length)h+='<p class="hint" style="margin:0 0 8px">No messages yet. Write below to start the chat.</p>';
+  ms.forEach(function(m){var mine=m.by===me.id;h+='<div class="bub '+(mine?'me':'them')+'"><small>'+esc(mine?'You':uname(m.by))+' · '+esc(fmtT(m.at))+'</small>'+esc(m.body)+'</div>'});
+  return h+'</div><div class="rrsend"><input type="text" id="lc_'+l.id+'" maxlength="1000" autocomplete="off" aria-label="Message" placeholder="Write a message"><button class="btn primary" data-lcsend="'+l.id+'">Send</button></div></div></div>';
+}
+function patchChats(){document.querySelectorAll('.chatlog[id^=lcl_]').forEach(function(e){var id=+e.id.slice(4),l=LD(id);if(!l)return;var tmp=document.createElement('div');tmp.innerHTML=leadChat(l);var n=tmp.querySelector('.chatlog');if(n&&n.innerHTML!==e.innerHTML){var atEnd=e.scrollTop+e.clientHeight>=e.scrollHeight-30;e.innerHTML=n.innerHTML;if(atEnd)e.scrollTop=e.scrollHeight}})}
+function chatScroll(){document.querySelectorAll('.chatlog').forEach(function(e){e.scrollTop=e.scrollHeight})}
 function rrChat(q){
   var ms=regMsgs.filter(function(m){return m.req===q.id}).sort(function(a,b){return a.at<b.at?-1:(a.at>b.at?1:a.id-b.id)});
   if(!ms.length&&q.note)ms=[{by:null,body:q.note,at:q.repliedAt||q.at}];
@@ -1445,16 +1457,23 @@ function startRing(key){stopRing(key);var n=0;alarmBurst();ringers[key]=setInter
 function stopRing(key){if(ringers[key]){clearInterval(ringers[key]);delete ringers[key]}}
 function alertBtn(){
   var h='<button class="btn small" data-testalarm="1">Test alarm</button>';
-  try{if('Notification' in window&&Notification.permission==='default')h='<button class="btn small" data-alerts="1">Turn on alerts</button>'+h}catch(e){}
+  try{if('Notification' in window&&Notification.permission==='default'&&load('rr_nask')!=='1')h='<button class="btn small" data-alerts="1">Turn on alerts</button>'+h}catch(e){}
   return h;
 }
 function soundOn(){var c=audioCtx();return !!c&&c.state==='running'}
 function soundBanner(){
   if(soundOn()||document.getElementById('soundbar')||load('rr_snd')==='1')return;
   var el=document.createElement('div');el.className='toast alarm';el.id='soundbar';
+  store('rr_snd','1');
   el.innerHTML='<b>Switch on alarm sound</b><span>Your phone blocks sound until you tap once. Tap the button so alarms can ring.</span><div class="row"><button class="btn primary small" data-soundon="1">Switch on sound</button><button class="btn small" data-soundon="1">Not now</button></div>';
   toastBox().appendChild(el);
 }
+/* ask once, ever: the first tap after sign-in unlocks sound and asks the browser for alert permission */
+function firstTap(){
+  try{audioCtx()}catch(e){}
+  try{if('Notification' in window&&Notification.permission==='default'&&load('rr_nask')!=='1'){store('rr_nask','1');Notification.requestPermission().then(function(){render()})}}catch(e){}
+}
+document.addEventListener('pointerdown',function(){if(me)firstTap()},{once:false,passive:true,capture:true});
 function sysNotify(title,body,tag){
   try{
     if(!('Notification' in window)||Notification.permission!=='granted'||document.visibilityState==='visible')return;
@@ -1523,9 +1542,8 @@ function userTyping(){
 var softBusy=false;
 async function softRefresh(force){
   if(softBusy||!me||view!=='app'||busy||document.hidden||addOpen||editUser)return;
-  if(!force&&userTyping())return;
   softBusy=true;
-  try{var before=lastSig;await reload();loadErr='';if(lastSig!==before&&!userTyping()&&!busy)render()}catch(e){}
+  try{var before=lastSig;await reload();loadErr='';if(lastSig!==before){if(!userTyping()&&!busy)render();else patchChats()}}catch(e){}
   softBusy=false;
 }
 function startAlerts(){stopAlerts();seenAlerts={};pollAlerts();checkVisits();setTimeout(soundBanner,1500);alertTimer=setInterval(pollAlerts,8000);visitTimer=setInterval(checkVisits,20000);if(softTimer)clearInterval(softTimer);softTimer=setInterval(softRefresh,20000)}
@@ -1845,10 +1863,11 @@ function drawer(){
     '<dt>Booking</dt><dd>'+(ab.length?esc(ab[ab.length-1].prop)+' · Sale '+inr(ab[ab.length-1].sale):'Not booked')+'</dd></dl></div>';
   var sib=leads.filter(function(x){return x.id!==l.id&&x.rawPhone===l.rawPhone});
   if(sib.length||l.repeatNo>1)h+='<div class="sec"><h4>Same customer <span class="cnt">'+(sib.length+1)+' leads</span></h4>'+(sib.length?sib.map(function(x){return '<button type="button" class="chip" data-open="'+x.id+'">'+esc(x.name)+(x.project?' · '+esc(x.project):'')+' · '+esc(STATUS[x.status]||x.status)+'</button>'}).join(''):'')+(l.repeatNo>1&&sib.length<l.repeatNo-1?'<p class="hint" style="margin-top:4px">Some of this customer\'s other leads are with other people.</p>':'')+'</div>';
-  h+='<div class="jump" role="navigation" aria-label="Jump to"><button type="button" data-jump="s_notes">Notes</button><button type="button" data-jump="s_follow">Follow-ups</button><button type="button" data-jump="s_visits">Visits</button><button type="button" data-jump="s_book">Bookings</button><button type="button" data-jump="s_hist">History</button>'+(ce?'<button type="button" data-jump="s_reg">Registration</button>':'')+(ce?'<button type="button" data-jump="s_upd">Update</button>':'')+'</div>';
+  h+='<div class="jump" role="navigation" aria-label="Jump to">'+(me.role==='admin'||me.role==='manager'||me.role==='agent'?'<button type="button" data-jump="s_chat">Chat</button>':'')+'<button type="button" data-jump="s_notes">Notes</button><button type="button" data-jump="s_follow">Follow-ups</button><button type="button" data-jump="s_visits">Visits</button><button type="button" data-jump="s_book">Bookings</button><button type="button" data-jump="s_hist">History</button>'+(ce?'<button type="button" data-jump="s_reg">Registration</button>':'')+(ce?'<button type="button" data-jump="s_upd">Update</button>':'')+'</div>';
   h+='<div class="sec"><h4>Details</h4><dl class="kv"><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd>'+
     '<dt>Registration</dt><dd>'+regPill(l)+'</dd>'+
     '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given yet')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))+(me.role!=='agent'&&me.role!=='manager'&&ce?' <button class="btn small" data-unassign="'+l.id+'|'+a+'" aria-label="Take '+esc(uname(a))+' off this lead">Remove</button>':'')}).join('<br>'):'Not given yet')+'</dd></dl></div>';
+  h+=leadChat(l);
   if(ce)h+=regSection(l);
   var hr=heldRows(l);
   if(hr.length&&(me.role==='admin'||me.role==='manager'))h+='<div class="sec"><h4>Waiting its turn</h4>'+hr.map(function(r){return '<div class="row" style="justify-content:space-between;margin:4px 0"><span>In <b>'+esc(uname(r.user_id))+'</b>\'s queue. It opens when he gives feedback on his current lead.</span>'+(me.role==='admin'?'<button class="btn small" data-release="'+l.id+'|'+r.user_id+'">Release now</button>':'')+'</div>'}).join('')+'</div>';
@@ -2344,7 +2363,7 @@ function bottomNav(){
   return h;
 }
 function tabsFix(){var t=document.querySelector('.tabs');if(!t)return;var a=t.querySelector('[aria-selected=true]');if(a&&t.scrollWidth>t.clientWidth+4)t.scrollLeft=Math.max(0,a.offsetLeft-30)}
-function render(){render0();navSync();helpSync()}
+function render(){render0();navSync();helpSync();chatScroll()}
 function render0(){
   var root=document.getElementById('app'),h='';
   if(view==='boot'){root.innerHTML='<div class="auth splash"><div class="sp-ring"></div><div class="sp-card"><img class="sp-logo" src="logo.png" alt="Reja Realty"></div><div class="sp-tag">Customer relationship manager</div><div class="sp-bar"><i></i></div><p class="sp-hint">Opening your workspace</p></div>';return}
@@ -2400,7 +2419,7 @@ async function enter(){
   render();
 }
 function signOut(){stopAlerts();keep={nm:'',em:''};
-  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];docs=[];loans=[];lnotes=[];
+  var t=S&&S.access_token;S=null;me=null;store('rr_rt',null);users=[];leads=[];follow=[];log=[];accounts=[];allowed=[];requests=[];audit=[];visits=[];docs=[];loans=[];lnotes=[];lchat=[];
   if(t){fetch(CFG.url+'/auth/v1/logout',{method:'POST',headers:{'apikey':CFG.key,'Authorization':'Bearer '+t}}).catch(function(){})}
   view='login';authMode='login';authMsg='';navSig='';render();
 }
@@ -2539,6 +2558,9 @@ var H={
   gstep:function(d){if(G.k==='all')return;var n=+d.gstep,c=new Date(G.d+'T00:00:00');
     if(G.k==='day')c.setDate(c.getDate()+n);else if(G.k==='week')c.setDate(c.getDate()+7*n);else if(G.k==='month')c=new Date(c.getFullYear(),c.getMonth()+n,1);else c=new Date(c.getFullYear()+n,0,1);
     G.d=iso(c);render()},
+  lcsend:function(d){var id=+d.lcsend,t=val('lc_'+id).trim();
+    if(!t){say('Type a message first.',true);render();var b=document.getElementById('lc_'+id);if(b)b.focus();return}
+    act(function(){return rpc('send_lead_chat',{p_lead:id,p_body:t})},'Message sent.',function(){lchat.push({id:'t'+Date.now(),lead:id,by:me.id,body:t,at:new Date().toISOString()})})},
   rrsend:function(d){var id=+d.rrsend,t=val('rrc_'+id).trim();
     if(!t){say('Type a message first.',true);render();var b=document.getElementById('rrc_'+id);if(b)b.focus();return}
     act(function(){return rpc('send_reg_message',{p_request:id,p_body:t})},'Message sent.')},
@@ -2607,7 +2629,7 @@ var H={
     },'Lead deleted.',function(){leads=leads.filter(function(x){return x.id!==id});openLead=null});
   },
   loanfilter:function(d){loanFilter=d.loanfilter;render()},
-  alerts:function(){try{Notification.requestPermission().then(function(){render()})}catch(e){}},
+  alerts:function(){store('rr_nask','1');try{Notification.requestPermission().then(function(){render()})}catch(e){}},
   toastclose:function(d){closeToast(d.toastclose)},
   testalarm:function(){audioCtx();alarmBurst();var b=document.getElementById('soundbar');if(b&&soundOn())b.remove();if(!soundOn())soundBanner()},
   soundon:function(){store('rr_snd','1');audioCtx();alarmBurst();var b=document.getElementById('soundbar');if(b)b.remove()},
@@ -2692,7 +2714,7 @@ document.addEventListener('input',function(e){
   var wrap=e.target.parentNode,b=wrap.querySelector('button');
   if(query&&!b){var x=document.createElement('button');x.type='button';x.setAttribute('data-clearsearch','1');x.setAttribute('aria-label','Clear search');x.innerHTML='&times;';wrap.appendChild(x)}else if(!query&&b)b.remove();
 });
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&/^rrc_\d+$/.test(e.target.id)){e.preventDefault();H.rrsend({rrsend:e.target.id.slice(4)});return}if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.classList&&e.target.classList.contains('stat')&&e.target.classList.contains('click')){e.preventDefault();e.target.click();return}if(e.key==='Escape'&&document.querySelector('.mdl')){document.querySelector('.mdl').remove();return}if(e.key==='Escape'&&(openLead||addOpen||editUser)){openLead=null;addOpen=false;editUser=null;render()}});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&/^rrc_\d+$/.test(e.target.id)){e.preventDefault();H.rrsend({rrsend:e.target.id.slice(4)});return}if(e.key==='Enter'&&e.target&&/^lc_\d+$/.test(e.target.id)){e.preventDefault();H.lcsend({lcsend:e.target.id.slice(3)});return}if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.classList&&e.target.classList.contains('stat')&&e.target.classList.contains('click')){e.preventDefault();e.target.click();return}if(e.key==='Escape'&&document.querySelector('.mdl')){document.querySelector('.mdl').remove();return}if(e.key==='Escape'&&(openLead||addOpen||editUser)){openLead=null;addOpen=false;editUser=null;render()}});
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'&&view==='app'){pollAlerts();checkVisits()}
   if(document.visibilityState==='visible'&&view==='app'&&Date.now()-lastLoad>15000){softRefresh()}
