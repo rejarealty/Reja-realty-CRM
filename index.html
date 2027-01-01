@@ -948,7 +948,7 @@ function settingsBody(){
   h+='<div class="setg"><h3>Alerts and alarm</h3><p class="hint" style="margin:0 0 8px">Alerts and the visit alarm work while the CRM is open on your phone, even if the screen is minimised.</p><div class="row">'+
     (nt==='default'?'<button class="btn" data-alerts="1">Turn on phone alerts</button>':'')+'<button class="btn" data-testalarm="1">Test alarm sound</button></div>'+(nt==='denied'?'<p class="hint">Phone alerts are blocked in your browser settings for this site.</p>':'')+'</div>';
   h+='<div class="setg"><h3>Change password</h3>'+(setMsg?'<div class="msg'+(setErr?' err':'')+'" role="status">'+esc(setMsg)+'</div>':'')+'<form class="form" data-form="changepw"><label for="cp1">New password (8 or more characters)</label><input type="password" id="cp1" autocomplete="new-password"><label for="cp2">Type it again</label><input type="password" id="cp2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
-  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 34.</p></div>';
+  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 35.</p></div>';
   h+='<div class="setg"><div class="row"><button class="btn danger" data-logout="1">Sign out</button></div></div>';
   return h;
 }
@@ -1012,7 +1012,7 @@ function regSection(l){
   var pend=mine.filter(function(q){return q.status==='pending'});
   if(admin&&pend.length){h+='<div class="msg" style="margin:0 0 8px">'+pend.length+' request'+(pend.length===1?'':'s')+' waiting for your answer on this lead.</div>';pend.forEach(function(q){h+=rrCard(q,true)})}
   if(!rs.length&&!mine.length)h+='<p class="hint" style="margin:0">No project added yet.</p>';
-  if(admin){rs.forEach(function(r){h+='<div class="regrow"><b>'+esc(r.project)+'</b><select data-regsel="'+esc(r.project)+'" aria-label="Registration for '+esc(r.project)+'">'+opt(r.status)+'</select><button class="btn small danger" data-regdel="'+esc(r.project)+'">Remove</button></div>'})}
+  if(admin){rs.forEach(function(r){h+='<div class="regrow"><b>'+esc(r.project)+'</b><select data-regsel="'+esc(r.project)+'" aria-label="Registration for '+esc(r.project)+'">'+opt(r.status)+'</select><button class="btn small danger" data-regdel="'+esc(r.project)+'">Remove</button></div>'});var ans=mine.filter(function(q){return q.status!=='pending'});if(ans.length){h+='<h5 style="margin:14px 0 6px">Requests and chat</h5>';ans.forEach(function(q){h+=rrCard(q,true)})}}
   else{
     var seen={};
     mine.forEach(function(q){seen[q.key]=1;h+='<div class="regrow rrwrap"><b>'+esc(q.project)+'</b>'+reqStatusChip(q)+(q.vd?'<div class="vplan"><span aria-hidden="true">&#128197;</span> Visit planned for <b>'+esc(fmt(localDate(q.vd)))+(q.vt?' at '+esc(tm12(q.vt)):'')+'</b></div>':'')+rrChat(q)+'</div>'});
