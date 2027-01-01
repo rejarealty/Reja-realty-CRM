@@ -496,7 +496,7 @@ tbody tr.click:hover{background:color-mix(in srgb,var(--info) 6%,transparent)}
 .dchip small{font-size:11px;opacity:.7}.dchip b{font-size:20px;line-height:1.1}
 .dchip:active{transform:scale(.94)}.dchip.on{background:linear-gradient(160deg,#14284f,#23478f);color:#fff;border-color:transparent;box-shadow:0 8px 18px rgba(20,40,79,.3)}.dchip.on small,.dchip.on b{color:#fff;opacity:1}
 .bigtime{font-size:22px;font-weight:700;padding:8px 12px;max-width:170px}
-.chatlog{max-height:260px;overflow-y:auto;padding-right:2px}.vplan{margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(35,71,143,.09);font-size:14px}
+.lchat{margin:0 0 14px;padding-bottom:12px;border-bottom:1px dashed var(--line2,#e5e7eb)}.chatlog{max-height:260px;overflow-y:auto;padding-right:2px}.vplan{margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(35,71,143,.09);font-size:14px}
 </style>
 
 <style id="skin6">
@@ -950,7 +950,7 @@ function settingsBody(){
   h+='<div class="setg"><h3>Alerts and alarm</h3><p class="hint" style="margin:0 0 8px">Alerts and the visit alarm work while the CRM is open on your phone, even if the screen is minimised.</p><div class="row">'+
     (nt==='default'?'<button class="btn" data-alerts="1">Turn on phone alerts</button>':'')+'<button class="btn" data-testalarm="1">Test alarm sound</button></div>'+(nt==='denied'?'<p class="hint">Phone alerts are blocked in your browser settings for this site.</p>':'')+'</div>';
   h+='<div class="setg"><h3>Change password</h3>'+(setMsg?'<div class="msg'+(setErr?' err':'')+'" role="status">'+esc(setMsg)+'</div>':'')+'<form class="form" data-form="changepw"><label for="cp1">New password (8 or more characters)</label><input type="password" id="cp1" autocomplete="new-password"><label for="cp2">Type it again</label><input type="password" id="cp2" autocomplete="new-password"><div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Save password</button></div></form></div>';
-  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 38.</p></div>';
+  h+='<div class="setg"><h3>Data and app</h3><div class="row"><button class="btn" data-refresh="1">Refresh leads now</button></div><p class="hint" style="margin:10px 0 0">To keep the CRM on your home screen, open your browser menu and choose Add to Home screen. App version 39.</p></div>';
   h+='<div class="setg"><div class="row"><button class="btn danger" data-logout="1">Sign out</button></div></div>';
   return h;
 }
@@ -1011,6 +1011,7 @@ function regSection(l){
   var h='<div class="sec regsec" id="s_reg"><h4><span class="ico" aria-hidden="true">&#9888;</span> Lead registration'+(admin?'':' <span class="cnt">'+(rs.length?rs.length+' project'+(rs.length>1?'s':''):'none yet')+'</span>')+'</h4>';
   if(admin)h+='<p class="hint" style="margin:0 0 8px">Mark each project this customer visits as Registered or Duplicate. Workers send you a request, and you answer it from the Registration requests tab.</p>';
   else h+='<p class="hint" style="margin:0 0 8px">Ask the admin to check this customer for a project. You can send a request for as many projects as you need. The admin\'s answer comes back here and as an alert.</p>';
+  h+=leadChat(l);
   var pend=mine.filter(function(q){return q.status==='pending'});
   if(admin&&pend.length){h+='<div class="msg" style="margin:0 0 8px">'+pend.length+' request'+(pend.length===1?'':'s')+' waiting for your answer on this lead.</div>';pend.forEach(function(q){h+=rrCard(q,true)})}
   if(!rs.length&&!mine.length)h+='<p class="hint" style="margin:0">No project added yet.</p>';
@@ -1033,7 +1034,7 @@ function regSection(l){
 function leadChat(l){
   var ms=lchat.filter(function(m){return m.lead===l.id}).sort(function(a,b){return a.at<b.at?-1:(a.at>b.at?1:a.id-b.id)}),admin=me.role==='admin';
   if(!admin&&me.role!=='manager'&&me.role!=='agent')return '';
-  var h='<div class="sec lchat" id="s_chat"><h4><span class="ico" aria-hidden="true">&#128172;</span> Chat '+(admin?'with manager and agents':'with admin')+'</h4><p class="hint" style="margin:0 0 8px">'+(admin?'Write to the manager and agents of this lead.':'Ask the admin anything about this lead.')+'</p><div class="rrchat" role="log" aria-label="Chat about this lead"><div class="chatlog" id="lcl_'+l.id+'">';
+  var h='<div class="lchat" id="s_chat"><h5 style="margin:0 0 4px">Chat '+(admin?'with manager and agents':'with admin')+'</h5><p class="hint" style="margin:0 0 8px">'+(admin?'Write to the manager and agents of this lead.':'Ask the admin anything about this lead.')+'</p><div class="rrchat" role="log" aria-label="Chat about this lead"><div class="chatlog" id="lcl_'+l.id+'">';
   if(!ms.length)h+='<p class="hint" style="margin:0 0 8px">No messages yet. Write below to start the chat.</p>';
   ms.forEach(function(m){var mine=m.by===me.id;h+='<div class="bub '+(mine?'me':'them')+'"><small>'+esc(mine?'You':uname(m.by))+' · '+esc(fmtT(m.at))+'</small>'+esc(m.body)+'</div>'});
   return h+'</div><div class="rrsend"><input type="text" id="lc_'+l.id+'" maxlength="1000" autocomplete="off" aria-label="Message" placeholder="Write a message"><button class="btn primary" data-lcsend="'+l.id+'">Send</button></div></div></div>';
@@ -1863,12 +1864,11 @@ function drawer(){
     '<dt>Booking</dt><dd>'+(ab.length?esc(ab[ab.length-1].prop)+' · Sale '+inr(ab[ab.length-1].sale):'Not booked')+'</dd></dl></div>';
   var sib=leads.filter(function(x){return x.id!==l.id&&x.rawPhone===l.rawPhone});
   if(sib.length||l.repeatNo>1)h+='<div class="sec"><h4>Same customer <span class="cnt">'+(sib.length+1)+' leads</span></h4>'+(sib.length?sib.map(function(x){return '<button type="button" class="chip" data-open="'+x.id+'">'+esc(x.name)+(x.project?' · '+esc(x.project):'')+' · '+esc(STATUS[x.status]||x.status)+'</button>'}).join(''):'')+(l.repeatNo>1&&sib.length<l.repeatNo-1?'<p class="hint" style="margin-top:4px">Some of this customer\'s other leads are with other people.</p>':'')+'</div>';
-  h+='<div class="jump" role="navigation" aria-label="Jump to">'+(me.role==='admin'||me.role==='manager'||me.role==='agent'?'<button type="button" data-jump="s_chat">Chat</button>':'')+'<button type="button" data-jump="s_notes">Notes</button><button type="button" data-jump="s_follow">Follow-ups</button><button type="button" data-jump="s_visits">Visits</button><button type="button" data-jump="s_book">Bookings</button><button type="button" data-jump="s_hist">History</button>'+(ce?'<button type="button" data-jump="s_reg">Registration</button>':'')+(ce?'<button type="button" data-jump="s_upd">Update</button>':'')+'</div>';
+  h+='<div class="jump" role="navigation" aria-label="Jump to">'+(me.role==='admin'||me.role==='manager'||me.role==='agent'?'<button type="button" data-jump="s_reg">Chat</button>':'')+'<button type="button" data-jump="s_notes">Notes</button><button type="button" data-jump="s_follow">Follow-ups</button><button type="button" data-jump="s_visits">Visits</button><button type="button" data-jump="s_book">Bookings</button><button type="button" data-jump="s_hist">History</button>'+(ce?'<button type="button" data-jump="s_reg">Registration</button>':'')+(ce?'<button type="button" data-jump="s_upd">Update</button>':'')+'</div>';
   h+='<div class="sec"><h4>Details</h4><dl class="kv"><dt>Email</dt><dd>'+(l.email?esc(l.email):'Not given')+'</dd><dt>Looking for</dt><dd>'+esc(l.want)+'</dd><dt>Budget</dt><dd>'+esc(l.budget)+'</dd>'+
     '<dt>Registration</dt><dd>'+regPill(l)+'</dd>'+
     '<dt>Manager</dt><dd>'+(l.mgr?esc(uname(l.mgr)):'Not given yet')+'</dd><dt>Agents</dt><dd>'+(l.agents.length?l.agents.map(function(a){return esc(uname(a))+(me.role!=='agent'&&me.role!=='manager'&&ce?' <button class="btn small" data-unassign="'+l.id+'|'+a+'" aria-label="Take '+esc(uname(a))+' off this lead">Remove</button>':'')}).join('<br>'):'Not given yet')+'</dd></dl></div>';
-  h+=leadChat(l);
-  if(ce)h+=regSection(l);
+  if(ce)h+=regSection(l);else if(me.role==='admin'||me.role==='manager'||me.role==='agent')h+='<div class="sec regsec" id="s_reg"><h4><span class="ico" aria-hidden="true">&#9888;</span> Lead registration</h4>'+leadChat(l)+'</div>';
   var hr=heldRows(l);
   if(hr.length&&(me.role==='admin'||me.role==='manager'))h+='<div class="sec"><h4>Waiting its turn</h4>'+hr.map(function(r){return '<div class="row" style="justify-content:space-between;margin:4px 0"><span>In <b>'+esc(uname(r.user_id))+'</b>\'s queue. It opens when he gives feedback on his current lead.</span>'+(me.role==='admin'?'<button class="btn small" data-release="'+l.id+'|'+r.user_id+'">Release now</button>':'')+'</div>'}).join('')+'</div>';
   if(me.role==='admin'){
